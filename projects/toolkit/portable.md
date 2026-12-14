@@ -65,6 +65,14 @@ brief 只读本地 Git 快照。有 origin 时用已缓存的 origin/coordinatio
 
 ## 本地浏览器看板
 
+在已有本地协作记录的独立副本中，核实 .git 不对外共享后可运行
+
+    python cg.pyz mirror --repo . --enable
+
+完整看板存于 .git/cg-local/board.html，含项目历史。启用后本副本通过 cg 写入协作记录时刷新。没有常驻进程。
+从其他副本同步后运行 mirror --repo . 重建，只读本地引用。有 origin 时使用缓存的远端协作分支。
+关闭时在没有写入的情况下移走这份本地 HTML。保留公开导出和工作目录内容。刷新失败不撤销已完成的协作写入。
+
     python -I -X utf8 cg.pyz desk --repo . --open
 
 省略 --open 时只打印临时地址，可由当前设备的浏览器打开。地址带随机路径，请勿转发、写入仓库或贴入共享会话。服务只监听 127.0.0.1，只读本地 Git。只在可信仓库启动。

@@ -3,10 +3,12 @@
   "displayName": "Common Ground",
   "publisher": "TOMUIV",
   "description": "Explore the current project's Common Ground snapshot.",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "engines": {"vscode": "^1.82.0"},
   "main": "./vscode.cjs",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["ui"],
   "exports": {"./tui": "./tui.tsx"},
   "contributes": {
     "views": {"explorer": [{"id": "commonGround.desk", "name": "Common Ground"}]},

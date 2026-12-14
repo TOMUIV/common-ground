@@ -419,6 +419,14 @@ class Session:
                 dict(purpose=dict(type="string", maxLength=300), token=S),
             )
         if self.delivery.managed:
+            if not self.scope:
+                self.tools["briefing"] = tool(
+                    "briefing",
+                    "Project counts by owner signature, not live sessions. Omit module "
+                    "for group counts, then supply module for task IDs, upstream changes "
+                    "and possible overlaps. Read board(task) before acting. Follow nextOffset.",
+                    dict(module=S, offset=N),
+                )
             self.tools["rules"] = tool(
                 "rules",
                 onboarding.HINT
@@ -550,6 +558,11 @@ class Session:
                 items=rows[start : start + 20],
                 nextOffset=start + 20 if start + 20 < len(rows) else None,
             )
+        if name == "briefing":
+            import briefing
+
+            self.page(("briefing", params.get("module")), params.get("offset", 0), tip)
+            return dict(**ctx, **briefing.page(cg.board_data(tip, events, remote), **params))
         if name == "board":
             start = params.get("offset", 0)
             self.page(("board", key), start, tip)

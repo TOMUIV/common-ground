@@ -171,6 +171,15 @@ def save(remote, tip, events, content=None, *, receipt=None, proof=None):
             git("update-ref", REF, commit, tip or "0" * len(commit))
     except (ValueError, subprocess.TimeoutExpired) as exc:
         raise PublicationError(commit) from exc
+    try:
+        if (ROOT / ".git/cg-local/board.html").is_file():
+            from types import SimpleNamespace
+            from mirror import refresh
+
+            refresh(SimpleNamespace(ROOT=ROOT, REF=REF, git=git,
+                                    board_data=board_data, load_events=load_events))
+    except Exception:
+        print("协作已写入，看板可能过期。请用 mirror 复查。", file=sys.stderr)
     return commit
 
 
@@ -751,7 +760,7 @@ def board_data(tip, events, remote, selected=None, check=None):
                     row["verifySources"] = missing
         return row
 
-    return dict(
+    data = dict(
         name=ROOT.name,
         decisionCheck=check,
         time=stamp(t),
@@ -760,6 +769,15 @@ def board_data(tip, events, remote, selected=None, check=None):
         tasks=[card(k, e) for k, e in board.items() if not selected or k == selected],
         history=[e for e in events if not selected or e["id"] == selected],
     )
+    if not selected:
+        import briefing
+        from team import notices
+
+        data["briefing"] = briefing.summarize(
+            data["tasks"], t,
+            ((n["source"], n["target"], n["to"]) for n in notices(events)),
+        )
+    return data
 
 
 def main():

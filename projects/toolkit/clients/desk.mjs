@@ -26,10 +26,22 @@ function decode(html, now = Date.now()) {
   if (!Array.isArray(data.tasks) || !Number.isFinite(Date.parse(data.time)) ||
       !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(data.tip)) throw Error('Missing checkpoint')
   const groups = titles.map(title => ({title, children: []}))
+  const owners=new Map()
   let next = Infinity
   for (const t of data.tasks) {
     if (!t.id || !t.goal) throw Error('Invalid task')
     if (t.status === 'active') {
+      if (typeof t.owner==='string' && t.owner) {
+        const end=Date.parse(t.expires), check=Date.parse(t.check)
+        const level=end<=now?3:(!Number.isFinite(end)||!Number.isFinite(check)||check<=now)?1:
+          (t.question||t.blocked?.length)?2:0
+        const m=owners.get(t.owner) || {state:0,children:[],holding:false}
+        const urgency=[0,2,1,3]
+        if(urgency[level]>urgency[m.state])m.state=level
+        m.holding||=level!==3
+        m.children.push({title:clean(t.goal),detail:clean(t.id)+' · '+titles[bucket(t,now)]})
+        owners.set(t.owner,m)
+      }
       for (const time of [Date.parse(t.check),Date.parse(t.expires)]) if (time > now) next = Math.min(next,time)
     }
     const info = [
@@ -45,13 +57,26 @@ function decode(html, now = Date.now()) {
     })
   }
   const stamp = new Date(data.time).toLocaleString('zh-CN',{hour12:false})
-  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,
+  const counts=[0,0,0,0]
+  const roster=Array.from(owners,([name,m])=>{
+    counts[m.state]++
+    return {title:clean(name),detail:['推进中','待确认','等待','已到期'][m.state]+' · '+m.children.length,children:m.children}
+  })
+  const holding=[...owners.values()].filter(m=>m.holding).length
+  const summary='在领'+holding+' 推进'+counts[0]+' 待确认'+counts[1]+' 等待'+counts[2]+' 到期'+counts[3]
+  const pending=Object.values(data.briefing?.groups||{}).flatMap(g=>g.incoming||[])
+  const routes=pending.map(([s,t])=>({title:clean(s)+' → '+clean(t)}))
+  const overlaps=(data.briefing?.overlaps||[]).map(ids=>({title:clean(ids.join(' / '))}))
+  const sections=[{title:'在领成员',detail:String(holding),children:roster},
+    {title:'跨组待确认',detail:String(routes.length),children:routes},
+    {title:'待查重',detail:String(overlaps.length),children:overlaps}].filter(g=>g.children.length)
+  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,
           children: groups.filter(group => group.children.length).map(group => ({
             ...group, detail: String(group.children.length)
           }))}
 }
 
-function snapshot(directory, now) {
+function board(directory, now) {
   let fd
   try {
     const file = path.join(directory,'board.html')
@@ -70,12 +95,90 @@ function snapshot(directory, now) {
   }
 }
 
+// Only walk local ancestors, and never look through a nested Git checkout.
+function projectRoot(directory) {
+  if (!path.isAbsolute(directory) || /^[/\\]{2}/.test(directory)) return undefined
+  let dir = path.resolve(directory)
+  for (let depth=0;depth<20;depth++) {
+    try {
+      const s = fs.lstatSync(dir)
+      if (!s.isDirectory() || s.isSymbolicLink()) return undefined
+      if (fs.existsSync(path.join(dir,'.cg')) || fs.existsSync(path.join(dir,'board.html'))) return dir
+      if (fs.existsSync(path.join(dir,'.git'))) return privateDir(dir)?dir:undefined
+      if (fs.existsSync(path.join(dir,'.bigproject.json'))) break
+    } catch { return undefined }
+    const parent=path.dirname(dir)
+    if(parent===dir) break
+    dir=parent
+  }
+}
+function indexed(root) {
+  const target=path.join(root,'.cg','project.json')
+  if (!fs.lstatSync(path.dirname(target)).isDirectory()) throw Error('Invalid directory')
+  const st=fs.lstatSync(target)
+  if (!st.isFile() || st.nlink!==1 || st.size>262144) throw Error('Invalid index')
+  const descriptor=fs.openSync(target,'r')
+  let value
+  try {
+    const info=fs.fstatSync(descriptor)
+    if (info.ino!==st.ino || info.dev!==st.dev || info.size!==st.size) throw Error('Changed')
+    const raw=Buffer.alloc(st.size)
+    if (fs.readSync(descriptor,raw,0,raw.length,0)!==raw.length) throw Error('Changed')
+    value=JSON.parse(raw.toString('utf8'))
+  } finally {fs.closeSync(descriptor)}
+  if (value.version!==1 || !value.modules || Array.isArray(value.modules) || typeof value.modules!=='object') throw Error('Bad map')
+  const children=Object.entries(value.modules).map(([name,rel])=>{
+    if (typeof rel!=='string' || !/^[\p{L}\p{N}_-]+$/u.test(name) ||
+        rel.split('/').some(x=>!x || x==='.' || x==='..' || /[\\:\x00-\x1f]/.test(x))) throw Error('Bad entry')
+    return {title:clean(name),detail:clean(rel)}
+  })
+  const result=[{title:'模块',detail:String(children.length),children}]
+  try {
+    const dir=path.join(root,'buffer')
+    if(fs.lstatSync(dir).isDirectory()){
+      const entries=fs.readdirSync(dir).filter(n=>n!=='README.md' && !/^(?:\.|~syncthing~|~\$)/i.test(n))
+      result.push({title:'缓冲区',detail:String(entries.length),children:[]})
+    }
+  } catch(e){ if(e.code!=='ENOENT')result.push({title:'缓冲区',detail:'未读取'}) }
+  return result
+}
+function privateDir(root) {
+  try {
+    const git=path.join(root,'.git'), local=path.join(git,'cg-local')
+    if(fs.lstatSync(git).isDirectory() && fs.lstatSync(local).isDirectory()) {
+      fs.lstatSync(path.join(local,'board.html'))
+      return local
+    }
+  } catch { /* Optional local view */ }
+}
+function snapshot(directory,now) {
+  const root=projectRoot(directory)
+  if(!root)return {title:'未发现项目索引或快照',children:[]}
+  const source=privateDir(root)||root
+  const hasBoard=source!==root||fs.existsSync(path.join(root,'board.html'))
+  const card=hasBoard?board(source,now):{title:clean(path.basename(root)),detail:'仅索引 · 未导出任务快照',children:[]}
+  if(card.sections)card.children.push(...card.sections)
+  if(!fs.existsSync(path.join(root,'.cg')))return card
+  try {
+    const groups=indexed(root)
+    if(!card.detail) card.detail='任务快照不可用'
+    if(!hasBoard) card.detail+=' · '+groups.map(g=>g.title+' '+g.detail).join('  ')
+    card.children.push(...groups)
+    card.indexed=true
+    return card
+  } catch {
+    return hasBoard ? {...card,children:[...card.children,{title:'索引不可用',detail:'请核对'}]} : {title:'索引不可用，请核对',children:[]}
+  }
+}
 function compact(snapshot) {
   const lines = [snapshot.title, snapshot.detail]
+  if(snapshot.summary)lines.push(snapshot.summary)
   for (const group of snapshot.children) {
+    if(group.title==='在领成员')continue
+    if (snapshot.detail?.startsWith('仅索引') && ['模块','缓冲区'].includes(group.title)) continue
     lines.push(group.title + '  ' + group.detail)
-    if (lines.length < 7) lines.push('  ' + group.children[0].title)
+    if (lines.length < 7 && group.children?.length) lines.push('  ' + group.children[0].title)
   }
   return lines.filter(Boolean).join('\n')
 }
-export {decode, snapshot, compact}
+export {decode, snapshot, compact, projectRoot}

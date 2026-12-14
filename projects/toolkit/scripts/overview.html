@@ -20,11 +20,27 @@ h3{font-size:14px;margin:15px 0 5px}ol{padding:0;list-style:none}li{border-left:
 body{overflow-wrap:anywhere}#metrics{margin:20px 0 14px}#filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}#filters button{font-size:13px;padding:5px 12px;border-radius:20px}
 #desk{background:#e2eee7;border-left:4px solid #246851;border-radius:6px;padding:14px 18px;margin:16px 0}#desk button,.fields button{background:#144d43;color:white;border:0}button:disabled{opacity:.55;cursor:default}
 .fields{background:#fff;border:1px solid #d6e1da;border-radius:8px;padding:14px;margin:12px 0}.fields label{display:block;font-weight:600}.fields select{display:block;margin-top:9px;width:100%}textarea{font:inherit;color:inherit;display:block;resize:vertical;width:100%;min-height:86px;padding:10px;border:1px solid #c3d3cb;border-radius:6px;margin:6px 0}.next{font-weight:600;color:#125442}summary p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}details[open] summary p{display:block;white-space:pre-wrap}
+#people{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.pane{background:white;border:1px solid #dfe6df;border-radius:14px;min-width:0;padding:15px 17px}
+.pane:first-child{background:#103f39;color:#f5fff9;border-color:#103f39}
+.pane:first-child small{color:#bed8d0}.pane:first-child button{background:#1b5148;border-color:#35675c}
+.pane:first-child button:hover,.pane:first-child button[aria-pressed=true]{background:#ddf5d6;color:#123c30}
+.pane strong{display:block;font-size:18px;font-weight:650;margin-bottom:3px}
+.slots{display:grid;gap:5px;max-height:165px;overflow:auto;margin-top:10px;align-content:start}
+.slots button{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left;padding:6px 10px;font-size:13px}
+.slots button span{flex:none;font-size:12px;font-variant-numeric:tabular-nums}
+.slots button b{overflow-wrap:anywhere;font-weight:600}
+#routing{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+#routing button{font-size:13px;border-color:#d8b776}
+#trust{font-size:12px;margin-top:4px}
+@media(max-width:720px){#people{grid-template-columns:1fr}.slots{max-height:122px}.slots button{flex-wrap:wrap}.slots button span{flex:auto}}
 </style>
 <main><header><b>◩　COMMON GROUND</b><span id="stamp"></span></header>
 <div id="liveDesk" hidden><span id="connection" role="status"></span> <button id="checkNow">检查版本</button> <a id="fresh" hidden href="./" target="_blank" rel="noopener noreferrer">在新标签打开新版</a></div>
 <small id="trust" style="display:block;overflow-wrap:anywhere">本页未核验裁决签名</small>
-<h1 id="project"></h1><p id="brief"></p><div id="metrics"></div>
+<h1 id="project"></h1><p id="brief"></p>
+<section id="people" aria-label="成员与模块"></section>
+<div id="routing"></div><div id="metrics"></div>
 <div id="filters"></div>
 <section id="desk" hidden><div class="line"><b id="pending"></b><button id="download" disabled>导出答复</button></div>
 <small>展开待决策任务填写。导出包含所有已填写的答复，包括筛选隐藏项。关闭页面会清除草稿。交给有权限的成员核对后写入。</small>
@@ -113,7 +129,67 @@ $('download').onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(link.href),10000)
  $('receipt').textContent='已请求下载 '+answers.length+' 条答复。仓库尚未更新。'
 }
+let person='', related=null
+function duty(t){
+ if(Date.parse(t.expires)<=Date.now())return 3
+ if(!Number.isFinite(Date.parse(t.expires))||!Number.isFinite(Date.parse(t.check))||Date.parse(t.check)<=Date.now())return 1
+ return t.question||t.blocked.length?2:0
+}
+function team(){
+ const actors=new Map(), modules=new Map(), counts=[0,0,0,0]
+ const words=['推进中','待确认','等待','已到期']
+ for(const t of d.tasks){
+  const k=mod(t)
+  if(!modules.has(k))modules.set(k,{done:0,total:0,warn:0,review:0})
+  const g=modules.get(k), kind=status(t)[0]
+  g.total++;g.done+=+(kind==='done');g.warn+=+(kind==='alert');g.review+=+(kind==='review')
+  if(t.status!=='active'||!t.owner)continue
+  if(!actors.has(t.owner))actors.set(t.owner,{state:0,holding:false,n:0,late:0,modules:new Set()})
+  const row=actors.get(t.owner), state=duty(t)
+  row.n++;row.holding||=state!==3;row.modules.add(k)
+  const urgency=[0,2,1,3]
+  if(urgency[state]>urgency[row.state])row.state=state
+  if(state===1||state===3)row.late++
+ }
+ for(const row of actors.values())counts[row.state]++
+ const host=$('people');host.replaceChildren()
+ function pane(title,hint){
+  const p=add(host,'div',null,'pane');add(p,'strong',title);add(p,'small',hint)
+  return add(p,'div',null,'slots')
+ }
+ function entry(p,name,detail,pressed,run){
+  const b=add(p,'button');add(b,'b',name);add(b,'span',detail)
+  b.setAttribute('aria-pressed',String(pressed));b.onclick=run
+ }
+ function narrow(actor,group,ids=null){
+  person=actor;related=ids;$('group').value=group;selected='all';$('search').value='';render()
+ }
+ const active=[...actors.values()].filter(row=>row.holding).length
+ const roster=pane('在领成员  '+active+'   ·   推进中  '+counts[0],
+  '按署名计最紧急状态，非在线数 · 待确认 '+counts[1]+' · 等待 '+counts[2]+' · 有到期 '+counts[3])
+ if(!actors.size)add(roster,'small','当前没有成员持有任务。')
+ for(const [name,r] of [...actors].sort((a,b)=>b[1].late-a[1].late)){
+  entry(roster,name+' · '+[...r.modules].join(' / '),words[r.state]+' · '+r.n+' 项'+
+   (r.late&&r.n>1?' · '+r.late+' 项超时':''),person===name,()=>narrow(person===name?'':name,''))
+ }
+ const list=pane('任务模块  '+modules.size,'选择模块查看任务、依赖和原始证据')
+ for(const [name,g] of [...modules].sort((a,b)=>b[1].warn-a[1].warn||b[1].review-a[1].review)){
+  entry(list,name,'需处理 '+g.warn+' · 待验 '+g.review+' · 可用 '+g.done+'/'+g.total,
+   $('group').value===name,()=>narrow('',$('group').value===name?'':name))
+ }
+ const routes=$('routing');routes.replaceChildren()
+ const notices=Object.values(d.briefing?.groups||{}).flatMap(g=>g.incoming||[])
+ const overlaps=d.briefing?.overlaps||[]
+ for(const [name,rows] of [['跨组待确认',notices],['同名同输入待查重',overlaps]]){
+  if(!rows.length)continue
+  const b=add(routes,'button',name+' '+rows.length+'  ↗')
+  b.setAttribute('aria-pressed',String(related?.name===name))
+  b.onclick=()=>narrow('','',related?.name===name?null:{name,rows,ids:new Set(rows.flat())})
+ }
+ if(related)for(const row of related.rows)add(routes,'small',row.join(related.name==='跨组待确认'?' → ':' / '))
+}
 function render(){
+ team()
  const totals={all:d.tasks.length,alert:0,review:0,work:0,done:0}
  const ranked=d.tasks.map(t=>{let [kind,name]=status(t);totals[kind]++;return {t,kind,name}}).sort((a,b)=>Number(!!b.t.question)-Number(!!a.t.question)||Object.keys(labels).indexOf(a.kind)-Object.keys(labels).indexOf(b.kind)||Date.parse(b.t.time)-Date.parse(a.t.time))
  $('brief').textContent='待决策 '+questions.length+' · 待验收 '+totals.review+' · 验收后待核对 '+d.tasks.filter(focus.verify[1]).length
@@ -122,6 +198,7 @@ function render(){
  $('list').replaceChildren()
  let shown=0
  for(const {t,kind,name} of ranked){
+ if(person&&(t.owner!==person||t.status!=='active')||related&&!related.ids.has(t.id))continue
  const events=history.get(t.id)||[]
  if(selected!=='all'&&(focus[selected]?!focus[selected][1](t):kind!==selected)||$('group').value&&$('group').value!==mod(t)||!JSON.stringify(events).toLowerCase().includes($('search').value.trim().toLowerCase()))continue
  shown++
@@ -147,13 +224,13 @@ function render(){
  add(li,'p',e.action==='ask'?e.question.text:e.action==='resolve'?e.decision.answer:e.message||e.note)
  }
  }
- $('count').textContent=(labels[selected]||focus[selected][0])+' · '+shown
+ $('count').textContent=[person,related?.name,$('group').value,labels[selected]||focus[selected][0],shown].filter(x=>x!=='').filter(x=>x!=null).join(' · ')
  if(!shown)add($('list'),'p','当前条件下没有任务。')
 }
 $('search').oninput=render;$('group').onchange=render
-$('clear').onclick=()=>{selected='all';$('search').value='';$('group').value='';open.clear();render()}
+$('clear').onclick=()=>{person='';related=null;selected='all';$('search').value='';$('group').value='';open.clear();render()}
 render()
-const clockKey=()=>d.tasks.map(t=>status(t).join()+focus.overdue[1](t)).join()
+const clockKey=()=>d.tasks.map(t=>status(t).join()+duty(t)).join()
 let prev=clockKey()
 setInterval(()=>{const key=clockKey();if(prev!==key){prev=key;render()}},15000)
 if (/*LIVE*/false) {
@@ -170,7 +247,7 @@ if (/*LIVE*/false) {
    const tip=await reply.text()
    const changed=tip!==d.tip
    $('fresh').hidden=!changed
-   const busy=drafts.size||open.size||selected!=='all'||$('search').value||$('group').value||window.scrollY>0||document.hidden
+   const busy=person||related||drafts.size||open.size||selected!=='all'||$('search').value||$('group').value||window.scrollY>0||document.hidden
    if(changed&&!busy){location.reload();return}
    $('connection').textContent=changed?'版本已变。保留当前阅读位置和草稿，提交前请核对新版。':source+' · 刚核对 '+dt(Date.now())
   }catch{

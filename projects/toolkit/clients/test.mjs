@@ -11,6 +11,41 @@ const fixture = tasks => '<!doctype html><!-- Common Ground snapshot -->\n<scrip
   JSON.stringify({name:'ALS',tip:'a'.repeat(40),time:'2026-01-01T12:00Z',tasks}).replaceAll('<','\\u003c') +
   '</script><script>throw Error("unused")</script>'
 const task = {id:'M',goal:'map/test',blocked:[],status:'done'}
+test('one signature with mixed urgency and a private mirror',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'cg-private-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const folder=path.join(root,'.git','cg-local')
+  fs.mkdirSync(folder,{recursive:true})
+  const active={...task,status:'active',owner:'Lin',check:'2026-01-02T00:00Z',expires:'2026-01-03T00:00Z'}
+  fs.writeFileSync(path.join(root,'board.html'),fixture([task]))
+  fs.writeFileSync(path.join(folder,'board.html'),fixture([active,
+    {...active,id:'Q',expires:'2026-01-01T11:00Z'},
+    {...active,id:'U',owner:'Kai',blocked:['Q']}]))
+  const s=snapshot(root,Date.parse('2026-01-01T12:00Z'))
+  assert.equal(s.holding,2)
+  assert.match(s.summary,/在领2 推进0 待确认0 等待1 到期1/)
+  assert.equal(s.sections[0].children[0].children.length,2)
+  assert.match(compact(s),/在领2/)
+  fs.writeFileSync(path.join(folder,'board.html'),'manual')
+  assert.match(snapshot(root).title,/不可用/)
+})
+test('module roots, nested repos, index-only, symlinks and snapshot precedence', t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'cg-index-'))
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+ for(const sub of ['.cg','src','buffer']) fs.mkdirSync(path.join(root,sub))
+ const f=path.join(root,'.cg','project.json')
+ fs.writeFileSync(f,JSON.stringify({version:1,modules:{code:'src'}}))
+ for (const name of ['README.md','~syncthing~transfer.tmp','file.txt'])fs.writeFileSync(path.join(root,'buffer',name),'x')
+ const sub=path.join(root,'src')
+ assert.match(snapshot(sub).detail,/仅索引.*模块 1.*缓冲区 1/)
+ fs.mkdirSync(path.join(sub,'.git'))
+ assert.equal(snapshot(sub).indexed,undefined)
+ fs.writeFileSync(path.join(root,'board.html'),fixture([task]))
+ assert.equal(snapshot(root).children[0].title,'已验收')
+ assert.equal(snapshot(root).children[1].children[0].detail,'src')
+ fs.writeFileSync(f,JSON.stringify({version:1,modules:{code:'../not-local'}}))
+ assert.equal(snapshot(root).children.at(-1).title,'索引不可用')
+})
 test('terminal and Claude agree without exposing task text or using a fallback directory', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(),'cg 项目 '))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
@@ -54,7 +89,7 @@ test('missing, changed, invalid and linked files', t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'desk-'))
   const file = path.join(directory,'board.html')
   t.after(()=>fs.rmSync(directory,{recursive:true,force:true}))
-  assert.match(snapshot(directory).title,/未生成/)
+  assert.match(snapshot(directory).title,/未发现/)
   fs.writeFileSync(file,fixture([task]))
   assert.equal(snapshot(directory).title,'ALS')
   fs.writeFileSync(file,'hello')

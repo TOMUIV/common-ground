@@ -361,6 +361,7 @@ def start(root, actor, ref, tip):
     for row in notices(events):
         pending[row["to"]].append([row["source"], row["target"]])
     report["teamUpdates"] = dict(pending)
+    report["briefing"] = cg.board_data(tip, events, False)["briefing"]
     view = brief(modules or {}, events)
     now = datetime.fromisoformat(view["time"])
     summarize(view)

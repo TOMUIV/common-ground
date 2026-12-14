@@ -18,7 +18,7 @@ try {
   const card = snapshot(project())
   if (card.detail) {
     const counts = card.children.map(group => group.title + group.detail)
-    console.log(['CG',card.detail,...(counts.length ? counts : ['无任务'])].join(' '))
+    console.log(card.detail.startsWith('仅索引') ? 'CG '+card.detail : ['CG',card.detail,...(counts.length ? counts : ['无任务']),card.summary].filter(Boolean).join(' '))
   } else {
     console.log('CG ' + card.title)
     if (process.argv[2] !== '--claude') process.exitCode = 1

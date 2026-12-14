@@ -25,6 +25,8 @@ Keep experiments, caches, session logs and independent worktrees outside the pro
 
 ## Coordinate
 
+Use the briefing in layout start, or MCP briefing then briefing(module) through all pages. Check overlaps by object, input and deliverable before claiming. Preserve distinct reviews. Read the source task for each incoming change. Acknowledge impact with team after checking the evidence. Escalate decisions, risks and usable results to the project. Keep implementation details in the source task. A name with current claims is not proof of an online agent. Review expired claims before takeover.
+
 Read [README.md](README.md) for lifecycle commands and [mcp.md](mcp.md) for client setup. Initialize coordination only for a project without a shared branch. Get authorization before publishing or sharing across devices.
 
 Refresh board and inbox. Follow all pages when checking duplicate work. Compare object, input and deliverable. Preserve independent reviews. Claim before editing. Record evidence, remaining work and next check.

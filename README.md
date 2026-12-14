@@ -41,7 +41,15 @@ New layouts check the target module's registration, guide and navigation on subm
 
 ## Choose a view
 
-The [release](https://github.com/TOMUIV/common-ground/releases/latest) includes cg.pyz, a VS Code extension, an OpenCode terminal plugin and terminal counts. See [client setup](projects/toolkit/clients/README.md). Codex can use the skill and terminal. Claude Code can also consume counts through its status line. The status line was tested with JSON input only. Editor views read exported snapshots. Refresh Git and export again before relying on a checkpoint.
+Version 0.4 adds a member and module view. Select a member to see their assignments, or a module to inspect decisions, dependency changes and evidence. Counts use distinct owner signatures with at least one unexpired claim. They cannot tell whether a process is online. Each member's badge shows the most urgent duty. Shared input versions and matching deliverable names prompt a comparison before work starts.
+
+For an existing coordination branch in a local clone with a private Git directory, enable a dashboard once.
+
+    python -I -X utf8 cg.pyz mirror --repo ../my-project --enable
+
+Open `.git/cg-local/board.html` locally. Common Ground refreshes it after successful coordination writes in that checkout. After fetching updates from elsewhere, run the same command without `--enable`. There is no background polling service. Remove the snapshot while idle to opt out. Do not share this file or the Git directory with unauthorized readers.
+
+The [release](https://github.com/TOMUIV/common-ground/releases/latest) includes cg.pyz, a VS Code extension, an OpenCode terminal plugin and terminal counts. See [client setup](projects/toolkit/clients/README.md). Codex can use the skill and terminal. Claude Code can consume counts through its status line, tested with JSON input only. Clients prefer the local mirror, then an exported board.html. With just a project index they show module and buffer counts.
 
 Keep full dashboards private. For a second device, export only approved results. An offline copy may become stale.
 

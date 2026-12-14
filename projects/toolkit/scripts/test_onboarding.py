@@ -150,6 +150,12 @@ class Rules(unittest.TestCase):
         self.assertIsNone(rows[2])
         self.assertEqual(rows[3]["content"], "报告规则")
         self.assertEqual(rows[4]["task"], "A")
+        tools, data = self.rpc(
+            "X", "read", ("briefing", {}), ("briefing", {"module": "report"})
+        )
+        self.assertIn("briefing", tools)
+        self.assertEqual(data[0]["items"][0]["module"], "report")
+        self.assertEqual(data[1]["items"][0]["task"], "A")
         _, rows = self.rpc(
             "X",
             "work",
