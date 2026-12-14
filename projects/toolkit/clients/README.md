@@ -22,11 +22,13 @@ Skill 用已安装的 cg.pyz panel --repo 项目根 直接读取本地 Git，按
 
 ## OpenCode 终端
 
-首页和会话输入框上方自动显示在领、决策、风险和复核数量。窄屏收起侧栏后仍显示。缺少协作快照时显示未知。支持鼠标的终端可点击摘要看详情。
+会话右栏的 Common Ground 与 Context 共用主题和排版。模块、缓冲项各占一行。有快照时显示在领人数与非零的待决策、风险、待复核项。缺少快照时只显示索引和提示。点击摘要可查看详情。
+
+首页和输入区不显示摘要。窄屏时跟随系统侧栏收起，可用 OpenCode 自带的侧栏开关展开。
 
 输入 /cg，在客户端内搜索并选择状态、成员、模块和任务。Enter 展开，Esc 返回。会话中用 /cgpanel 打开团队面板，按 Esc 关闭，按 Enter 进入详情菜单。仅显示当前目录的项目信息，不向模型提交请求。
 
-核对校验和后解压 common-ground-opencode.zip。把解压出的 common-ground 目录的绝对 file URI 加入 cli.json 的 plugins 数组。示例为 file:///D:/Tools/common-ground。保留其他条目。在项目根启动独立本地客户端。首页显示分组计数，会话侧栏提供任务摘要。仅当当前会话目录与启动目录一致时显示。卸载时移除该条目并重开客户端。
+核对校验和后解压 common-ground-opencode.zip。把解压出的 common-ground 目录的绝对 file URI 加入 cli.json 的 plugins 数组。示例为 file:///D:/Tools/common-ground。保留其他条目。在项目根启动独立本地客户端。仅当当前会话目录与启动目录一致时显示。卸载时移除该条目并重开客户端。
 
 ## 终端和 Claude Code
 

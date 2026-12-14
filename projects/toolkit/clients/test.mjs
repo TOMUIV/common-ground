@@ -3,19 +3,29 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {decode,snapshot,compact,strip} from './desk.mjs'
+import {decode,snapshot,compact,sidebar} from './desk.mjs'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const fixture = tasks => JSON.stringify({format:'common-ground/members-v1',name:'ALS',tip:'a'.repeat(40),time:'2026-01-01T12:00Z',tasks})
-test('visible strip counts a pending decision once, follows time and distinguishes missing data',()=>{
+test('sidebar counts a pending decision once, follows time and distinguishes missing data',()=>{
   const active={id:'A',goal:'m/a',owner:'Lin',blocked:[],status:'active',question:{text:'input?'},
     check:'2026-01-01T13:00Z',expires:'2026-01-01T14:00Z'}
   const raw=fixture([active,{id:'B',goal:'m/b',blocked:[],status:'review'}])
-  assert.equal(strip(decode(raw,Date.parse('2026-01-01T12:00Z'))),'团队 · 在领 1   决策 1   风险 0   复核 1')
-  assert.equal(strip(decode(raw,Date.parse('2026-01-01T14:00Z'))),'团队 · 在领 0   决策 1   风险 1   复核 1')
-  assert.match(strip({indexed:true,detail:'仅索引'}),/未知/)
-  assert.equal(strip({title:'未发现项目索引或快照'}),'')
+  assert.deepEqual(sidebar(decode(raw,Date.parse('2026-01-01T12:00Z'))),
+    ['ALS','1 人在领','1 项待决策','1 项待复核'])
+  assert.deepEqual(sidebar(decode(raw,Date.parse('2026-01-01T14:00Z'))),
+    ['ALS','0 人在领','1 项待决策','1 项风险','1 项待复核'])
+  assert.deepEqual(sidebar({title:'未发现项目索引或快照',children:[]}),[])
+})
+test('sidebar keeps counts on distinct rows and does not manufacture team counts',()=>{
+  const s={title:'示例项目',indexed:true,children:[{title:'模块',detail:'21'},{title:'缓冲区',detail:'11'}]}
+  assert.deepEqual(sidebar(s),['示例项目','21 个模块','11 个缓冲项','暂无协作快照'])
+  assert.deepEqual(sidebar({...s,unavailable:true,title:'快照不可用'}),['快照不可用','21 个模块','11 个缓冲项'])
+  assert.deepEqual(sidebar(decode(fixture([]))),['ALS','0 人在领','暂无决策、风险或复核项'])
+  const src=fs.readFileSync(new URL('./tui.tsx',import.meta.url),'utf8')
+  assert.match(src,/sidebar\.content/)
+  assert.doesNotMatch(src,/home\.footer|session\.composer\.top|prompt\.footer/)
 })
 function cache(root){
   const dir=path.join(root,'.git','cg-local')

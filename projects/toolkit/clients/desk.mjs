@@ -79,9 +79,8 @@ function decode(raw, now = Date.now()) {
     {title:'跨组待确认',detail:String(routes.length),children:routes},
     {title:'待查重',detail:String(overlaps.length),children:overlaps}].filter(g=>g.children.length)
   const byModule=Array.from(modules,([title,children])=>({title,detail:String(children.length),children}))
-  const glance='团队 · 在领 '+holding+'   决策 '+groups[0].children.length+
-    '   风险 '+risks+'   复核 '+groups[5].children.length
-  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,byModule,glance,
+  const countsForSidebar={decisions:groups[0].children.length, risks, review:groups[5].children.length}
+  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,byModule,countsForSidebar,
           children: groups.filter(group => group.children.length).map(group => ({
             ...group, detail: String(group.children.length)
           }))}
@@ -100,7 +99,7 @@ function board(directory, now) {
     if (fs.readSync(fd,bytes,0,bytes.length,0) !== bytes.length) throw Error('Changed')
     return decode(bytes.toString('utf8'),now)
   } catch (error) {
-    return {title: '客户端数据不可用，请重新同步', children: []}
+    return {title: '客户端数据不可用，请重新同步', unavailable:true, children: []}
   } finally {
     if (fd !== undefined) fs.closeSync(fd)
   }
@@ -179,7 +178,7 @@ function snapshot(directory,now) {
     card.indexed=true
     return card
   } catch {
-    return hasBoard ? {...card,children:[...card.children,{title:'索引不可用',detail:'请核对'}]} : {title:'索引不可用，请核对',children:[]}
+    return hasBoard ? {...card,children:[...card.children,{title:'索引不可用',detail:'请核对'}]} : {title:'索引不可用，请核对',unavailable:true,children:[]}
   }
 }
 function compact(snapshot) {
@@ -193,9 +192,24 @@ function compact(snapshot) {
   }
   return lines.filter(Boolean).join('\n')
 }
-function strip(s) {
-  if(s.glance)return s.glance
-  if(s.indexed && s.detail?.startsWith('仅索引'))return '团队 · 仅索引 · 协作未知'
-  return s.title.includes('不可用') ? '团队 · 数据不可用' : ''
+// The host owns the sidebar width. Keep each figure with its unit on one row.
+function sidebar(s) {
+  const rows=[]
+  if(s.countsForSidebar || s.indexed || s.unavailable)rows.push(s.title)
+  if(s.countsForSidebar) {
+    const {decisions,risks,review}=s.countsForSidebar
+    rows.push(s.holding+' 人在领')
+    if(decisions)rows.push(decisions+' 项待决策')
+    if(risks)rows.push(risks+' 项风险')
+    if(review)rows.push(review+' 项待复核')
+    if(!decisions && !risks && !review)rows.push('暂无决策、风险或复核项')
+  }
+  for(const g of s.children) {
+    if(g.title==='模块')rows.push(g.detail+' 个模块')
+    if(g.title==='缓冲区')rows.push(g.detail==='未读取'?'缓冲区未读取':g.detail+' 个缓冲项')
+    if(g.title==='索引不可用')rows.push(g.title)
+  }
+  if(s.indexed && !s.countsForSidebar && !s.unavailable)rows.push('暂无协作快照')
+  return rows
 }
-export {decode, snapshot, compact, projectRoot, strip}
+export {decode, snapshot, compact, projectRoot, sidebar}

@@ -18,7 +18,7 @@ For an old unmarked bundle, inspect its six files before selecting --adopt-legac
 
 For Codex, also install the chat shortcut unless the user wants only the main skill. Copy skills/cg/SKILL.md into a new ~/.codex/skills/cg directory. If a cg skill already exists, preserve it and report any conflict. Check the copied file against the source. The shortcut needs the common-ground skill. Remove the shortcut separately when retiring the main skill, after checking for edits.
 
-In Codex Desktop, check the right file panel when the agent starts work on a trusted enrolled project. The skill uses panel --desktop to maintain a local summary under ~/.common-ground. Keep it private. For OpenCode, install the [TUI plugin](projects/toolkit/clients/README.md) for automatic team counts above the input. Preserve existing client settings.
+In Codex Desktop, check the right file panel when the agent starts work on a trusted enrolled project. The skill uses panel --desktop to maintain a local summary under ~/.common-ground. Keep it private. For OpenCode, install the [TUI plugin](projects/toolkit/clients/README.md) for automatic team counts in the session sidebar. Preserve existing client settings.
 
 ## Verify
 

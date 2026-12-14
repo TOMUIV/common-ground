@@ -16,7 +16,7 @@ The [installer](INSTALL.md) builds a self-contained skill for Codex, Claude Code
 
 In Codex Desktop the skill asks the agent to open a project summary in the right file panel when work starts in a trusted enrolled project. This requires the host's open_in_codex tool. An empty chat alone will not trigger it. The file refreshes after local coordination writes. Display updates depend on the client. Use `$cg` for extra detail in chat if the shortcut is installed.
 
-OpenCode's terminal plugin shows team counts on the home screen and above the session input, even when the sidebar is hidden. Use `/cg` to search by status, owner or module. Enter expands a row and Esc goes back. Use `/cgpanel` for the larger view.
+OpenCode's terminal plugin shows the project summary in the session sidebar under Context. It follows the current theme and hides with the sidebar. Click the summary or use `/cg` to browse by status, owner or module. Enter expands a row and Esc goes back. Use `/cgpanel` for the larger view.
 
 To inspect a local checkout from a terminal, use the installed skill's absolute path.
 
