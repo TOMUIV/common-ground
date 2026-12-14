@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Common Ground · ALS 交接演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f3ee;color:#183833;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1020px;margin:32px auto;padding:0 20px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #cdd6cc}header b{letter-spacing:.1em;font-size:14px}
+button{cursor:pointer;color:inherit;background:white;border:1px solid #cbd6cd;border-radius:8px;padding:8px 13px;font:inherit;font-size:14px}
+button:hover,button:focus-visible{outline:2px solid #6ca599}button[aria-pressed=true],#next{color:white;background:#19564a;border-color:#19564a}
+nav{justify-content:flex-start}h1{font-size:34px;letter-spacing:-.04em;margin:20px 0 6px}h2{font-size:20px;margin:6px 0}p{margin:6px 0 16px}
+small,footer{font-size:13px;color:#566e66}article,section{background:#fff;border-radius:14px;padding:22px;margin-top:16px;border:1px solid #dce2da}
+article{background:#153e37;color:#f3fbf6}article small{color:#b6dfce}article h2{font-size:24px}#next{background:#d5ef9e;color:#183833}
+.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}summary{cursor:pointer;padding:13px 0}details{border-top:1px solid #e2e9e2}details p{font-size:14px;color:#506860}
+em{font-style:normal;font-size:13px;background:#e4f3eb;border-radius:6px;padding:3px 7px;float:right}em.hold{background:#ffedcf;color:#835117}
+footer{margin:18px 0}.mini{max-width:410px}.mini .grid{display:block}.mini article,.mini section{padding:15px}
+@media(max-width:700px){.grid{display:block}main{margin:15px auto;padding:0 12px}article,section{padding:15px}h1{font-size:28px}}
+</style>
+<main>
+<header><b>◩ COMMON GROUND</b><nav><button id="size" aria-pressed="false">侧栏预览</button><button id="reset">重置</button></nav></header>
+<h1>ALS / 阶段报告</h1>
+<div class="row"><small>交互草案 · 虚构项目 · 仅本页有效</small><button id="offline" aria-pressed="false">模拟离线</button></div>
+<article aria-live="polite"><small id="phase"></small><h2 id="question"></h2><p id="why"></p><nav><button id="next"></button><button id="back" style="color:#183833">暂不确认</button></nav></article>
+<div class="grid">
+<section><h2>成果与依据</h2><p><small id="count"></small></p>
+<details><summary><em id="report"></em>阶段报告</summary><p id="proof"></p></details>
+<details><summary><em>可引用</em>术语表</summary><p>G1 · 第 1 轮 · 复核通过。依据为术语约定第 1 版，未引用本次样本表。</p></details>
+<details><summary>输入版本与影响范围</summary><p>第 2 版包含 120 条记录。第 3 版排除了 4 条重复记录。两版的比例和图表不能混用。数据组 → 分析组 → 报告组。</p></details>
+</section>
+<section><h2>协作动态</h2><p><small>按职责汇总 · 点击查看交接</small></p>
+<details><summary>数据组 · 已更新</summary><p>D3 · 数据维护者提交去重表，第 3 版已复核。登记项 shared/registry/sample 引用原件。</p></details>
+<details><summary id="analysis"></summary><p id="handoff"></p></details>
+<details><summary id="team"></summary><p id="review"></p></details>
+</section></div>
+<footer>模拟事件按步骤推进。切换视图保留检查点。刷新页面可重新开始。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const steps=[
+ ['待你决定','本期报告采用去重后的 116 条记录吗？','旧稿基于 120 条记录，已暂停引用。采用第 3 版将重算图表并重新复核。术语表仍可使用。','预览变更'],
+ ['确认影响','把分析和报告切换到第 3 版','将记录你的口径决定，通知分析组和报告组。旧稿保留，新报告仍需独立复核。','确认并通知两组'],
+ ['等待接手','口径已确认，分析任务无人认领','上一位成员已交接脚本和复现步骤。新成员可直接接手，无需你转述。','模拟新成员接手并交付'],
+ ['等待独立复核','新报告已提交，尚不能引用','分析组重新计算并通过复核。报告组交付了第 2 轮候选。复核人需确认图表和正文均使用 116 条记录。','模拟另一位成员复核通过'],
+ ['交付完成','新版报告可以引用','第 2 轮候选 R2 已独立复核。历史版本 R1 仍保留，引用时请选择 R2。','重新演示']
+]
+let i=0,offline=false
+function render(){
+ const [phase,title,why,action]=steps[i]
+ $('phase').textContent=(offline?'离线快照 · ':'模拟项目 · ')+['10:00','10:00','10:05','10:35','10:50'][i]+' / '+phase
+ $('question').textContent=title
+ $('why').textContent=offline?'仅能查看最后一次快照。重新连接并核对版本后才能继续。':why
+ $('next').textContent=action
+ $('next').hidden=offline
+ $('back').hidden=offline||i!==1
+ $('offline').textContent=offline?'恢复连接':'模拟离线'
+ $('offline').setAttribute('aria-pressed',String(offline))
+ $('count').textContent='此检查点可引用 '+(i===4?2:1)+' / 2'
+ $('report').textContent=i===4?'可引用':i===3?'待复核':'暂停引用'
+ $('report').className=i===4?'':'hold'
+ $('proof').textContent=i<3?'R1 · 第 1 轮 · 原输入为第 2 版。来源已更新。':'R2 · 第 2 轮 · 第 3 版输入 · projects/report/output/report.pdf · '+(i===4?'独立复核通过':'尚未验收')
+ $('analysis').textContent='分析组 · '+(i<2?'等待口径':i===2?'无人认领':'重算已验收')
+ $('handoff').textContent=i<3?'A2 · 保留 projects/analysis/scripts 下的脚本。重算比例并校验分母，旧图不可复用。':'A2 · 新成员已按第 3 版重算。独立复核确认分母为 116。'
+ $('team').textContent='报告组 · '+(i<3?'等待分析':i===3?'待复核':'已交付')
+ $('review').textContent=i<3?'依赖 A2。保留文字结构，替换引用旧表的数字和图。':$('proof').textContent
+}
+$('next').onclick=()=>{if(!offline){i=(i+1)%steps.length;render()}}
+$('back').onclick=()=>{i=0;render()}
+$('offline').onclick=()=>{offline=!offline;render()}
+$('size').onclick=()=>{const small=document.querySelector('main').classList.toggle('mini');$('size').setAttribute('aria-pressed',String(small));$('size').textContent=small?'完整看板':'侧栏预览'}
+$('reset').onclick=()=>{i=0;offline=false;document.querySelectorAll('details').forEach(d=>d.open=false);render()}
+render()
+</script>
+</html>

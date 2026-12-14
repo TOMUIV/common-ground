@@ -1,26 +1,32 @@
 ---
 name: common-ground
-description: Organize long-lived Git projects and coordinate human and agent work with Common Ground. Use for project structure, task handoff, independent review, dependency changes, an offline dashboard, or moving durable work out of scratch.
+description: Organize a long-lived Git project, classify incoming materials, or coordinate task ownership, handoffs, reviews and dashboards across agents. Use when Common Ground is requested or a project has .cg/project.json.
 ---
 
 # Common Ground
 
-Read the repository's AGENTS.md and working-tree status before changing its structure. Honor existing module boundaries and contributor changes.
+Use the installed cg.pyz beside this file. Run it with Python 3.10+ and Git. Below, cg means python -I -X utf8 /absolute/path/to/cg.pyz. Pass --repo with the project root to each project command.
 
-## Project layout
+## Start
 
-- Keep AGENTS.md and a short project index at the root. Use projects/ for durable modules and shared/ for approved common inputs, decisions, and handoff material where useful.
-- Put temporary runs, model transcripts, generated caches, and worktrees in a separate workspace. Keep project deliverables, source evidence, and reproducible instructions with the project.
-- Open third-party repositories as independent Git checkouts. If nested locally, exclude the nested checkout from the parent unless the project explicitly uses a submodule.
-- Existing buffer/, archive/, and trash conventions may remain. Locate an item's destination before moving it. Check the references and active consumers before retiring a directory.
-- Use temp-workspace for disposable work. For existing installations, the legacy project-organization scripts may still serve projects that already call them.
+Read AGENTS.md, the project index and relevant module guidance. Inspect Git status. Run cg layout start --by NAME in a Git project. Treat local snapshots as dated. With MCP, read rules from offset 0 through nextOffset=null, then read the relevant module rules. Use a separate session per actor.
 
-## Coordinate work
+## Organize
 
-1. Use the shipped cg.pyz or the checked-out projects/toolkit/scripts/cg.py. Run board and inbox --by YOUR_NAME from the development branch with --repo PROJECT. Initialize coordination only for a new project without an existing coordination branch.
-2. Before claiming, compare the object, input version, and deliverable with existing tasks. If MCP board returns nextOffset, follow it. Keep explicitly assigned independent reviews.
-3. Record the task, round, evidence version, outstanding work, and next check. If a dependency changes, stop relying on the old result and record affected tasks.
-4. Submit an attachment or commit. A separate reviewer retrieves the exact round and evidence before accepting. When a session times out, check its Git receipt before retrying.
-5. Publish selected results with results and use board --html for a local snapshot. Sync selected output files when sharing with a lightweight device. Check the snapshot version before relying on it.
+For a new project preview layout create. For existing work preview layout adopt with explicit module paths. Preserve the user's files and local rules. Apply only the requested changes. Run layout audit afterwards. Use [portable.md](portable.md) for commands, including intake for buffer files.
 
-Use the project's existing sharing setup. Publishing a coordination branch or moving project data across devices requires the user's authorization. See projects/toolkit/portable.md and projects/toolkit/mcp.md in the Common Ground source repository for command examples.
+Keep experiments, caches, session logs and independent worktrees outside the project. Register shared inputs once. Keep sources, evidence and reproducible steps with their module. A file in output still needs acceptance. Check references and active users before retiring a path.
+
+## Coordinate
+
+Read [README.md](README.md) for lifecycle commands and [mcp.md](mcp.md) for client setup. Initialize coordination only for a project without a shared branch. Get authorization before publishing or sharing across devices.
+
+Refresh board and inbox. Follow all pages when checking duplicate work. Compare object, input and deliverable. Preserve independent reviews. Claim before editing. Record evidence, remaining work and next check.
+
+Check team --group MODULE for dependency updates. Verify the source before acknowledging impact. Use layout brief --impact TASK to identify consumers and contact anyone outside the declared dependency graph. After interruptions check receipts before retrying.
+
+Submit an attachment or exact commit. A separate reviewer checks the same round and evidence.
+
+## Show progress
+
+Summarize decisions, usable results and risks with the checkpoint. For a live local view use desk --open as described in [portable.md](portable.md). Keep its temporary link private. For offline or editor views export board --html board.html to an appropriate local path. Share only selected authorized results. Consult [authority.md](authority.md) for signed decisions.

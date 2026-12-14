@@ -1,0 +1,17 @@
+{
+  "name": "common-ground-desk",
+  "displayName": "Common Ground",
+  "publisher": "TOMUIV",
+  "description": "Explore the current project's Common Ground snapshot.",
+  "version": "0.2.0",
+  "private": true,
+  "engines": {"vscode": "^1.82.0"},
+  "main": "./vscode.cjs",
+  "exports": {"./tui": "./tui.tsx"},
+  "contributes": {
+    "views": {"explorer": [{"id": "commonGround.desk", "name": "Common Ground"}]},
+    "commands": [{"command": "commonGround.refresh", "title": "Common Ground: Reload snapshot", "icon": "$(refresh)"}],
+    "menus": {"view/title": [{"command": "commonGround.refresh", "when": "view == commonGround.desk", "group": "navigation"}]}
+  },
+  "capabilities": {"untrustedWorkspaces": {"supported": false}, "virtualWorkspaces": {"supported": false}}
+}

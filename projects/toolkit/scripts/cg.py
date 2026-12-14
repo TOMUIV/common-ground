@@ -725,20 +725,21 @@ def inbox(events, board, actor, now, start):
 
 
 def export_board(dest, tip, events, remote, selected=None, check=None):
+    from overview import export
+
+    export(dest, board_data(tip, events, remote, selected, check))
+
+
+def board_data(tip, events, remote, selected=None, check=None):
     board = project(events)
     t = datetime.now(timezone.utc).astimezone()
-    from overview import export
     from results import current_submissions, dependencies
 
     current = current_submissions(board, events)
 
     def card(key, item):
         row = dict(item, blocked=blockers(board, item))
-        if (
-            item["status"] == "done"
-            and not row["blocked"]
-            and not item.get("question")
-        ):
+        if item["status"] == "done" and not row["blocked"] and not item.get("question"):
             missing = sorted(set(dependencies(board, key)) - current)
             if missing:
                 row["verifyCurrent"] = True
@@ -746,17 +747,14 @@ def export_board(dest, tip, events, remote, selected=None, check=None):
                     row["verifySources"] = missing
         return row
 
-    export(
-        dest,
-        dict(
-            name=ROOT.name,
-            decisionCheck=check,
-            time=stamp(t),
-            tip=tip,
-            remote=remote,
-            tasks=[card(k, e) for k, e in board.items() if not selected or k == selected],
-            history=[e for e in events if not selected or e["id"] == selected],
-        ),
+    return dict(
+        name=ROOT.name,
+        decisionCheck=check,
+        time=stamp(t),
+        tip=tip,
+        remote=remote,
+        tasks=[card(k, e) for k, e in board.items() if not selected or k == selected],
+        history=[e for e in events if not selected or e["id"] == selected],
     )
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import cg
+import onboarding
 
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 S = {"type": "string"}
@@ -294,6 +295,7 @@ class Session:
         compact=False,
         commit_review=None,
         input_files=(),
+        require_rules=False,
     ):
         self.file_pins = file_pins(input_files)
         if self.file_pins and commit_review:
@@ -384,6 +386,18 @@ class Session:
                 )
             )
         self.tools = {v["name"]: v for v in views}
+        self.delivery = onboarding.Delivery(self.root, require_rules)
+        if self.delivery.managed:
+            self.tools["rules"] = tool(
+                "rules",
+                onboarding.HINT + " Omit module for root, then use the registered goal prefix as module.",
+                dict(module=S, offset=N),
+            )
+            for action in ("update", "review"):
+                if action in self.tools:
+                    self.tools[action]["description"] = (
+                        onboarding.HINT + " " + self.tools[action]["description"]
+                    )
         self.cursors = {}
         if self.scope:
             del self.tools["inbox"]
@@ -423,6 +437,8 @@ class Session:
             raise ValueError("Outside assigned task")
         if self.endpoints() != self.urls:
             raise ValueError("Origin changed. Restart client.")
+        if name == "rules" and not self.scope:
+            return dict(self.delivery.page(**params), remaining=self.left)
         remote, tip = cg.read_tip()
         if self.snapshot is None or self.snapshot[0] != tip:
             events = cg.load_events(tip)
@@ -436,6 +452,10 @@ class Session:
         ):
             raise ValueError("Pinned candidate changed")
         now = datetime.now(timezone.utc).replace(microsecond=0)
+        if name == "rules":
+            if "module" in params and params["module"] != board[key]["goal"].partition("/")[0]:
+                raise ValueError("Outside assigned module")
+            return dict(self.delivery.page(**params), remaining=self.left)
         ctx = dict(actor=self.actor, remaining=self.left)
         if self.scope:
             ctx["reviewScope"] = {
@@ -700,6 +720,13 @@ class Session:
         def guard():
             if self.endpoints() != self.urls:
                 raise ValueError("Origin changed")
+            goal = params.get("goal", "") if op == "new" else e["goal"]
+            self.delivery.require(goal)
+            if op == "new" and self.delivery.managed:
+                modules = self.delivery.modules()
+                prefix, _, target = goal.partition("/")
+                if modules and (prefix not in modules or not target.strip()):
+                    raise ValueError("Use a registered module/deliverable goal")
 
         rev, event, committed = cg.publish(
             (remote, tip, events), args, content, guard=guard, include_board=True
@@ -745,11 +772,13 @@ class Session:
 
 def handle(s, method, params):
     if method == "initialize":
+        s.delivery.reset()
         version = params.get("protocolVersion")
         return dict(
             protocolVersion=version if version in VERSIONS else VERSIONS[0],
             capabilities=dict(tools={}),
             serverInfo=dict(name="common-ground", version="0.12"),
+            **({"instructions": onboarding.HINT} if s.delivery.managed else {}),
         )
     if method == "ping":
         return {}
@@ -813,6 +842,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--commit-review", nargs=4, metavar=("TASK", "EPOCH", "BASE", "HEAD")
     )
+    p.add_argument("--require-rules", action="store_true")
     a = p.parse_args()
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     try:
@@ -827,6 +857,7 @@ if __name__ == "__main__":
                 a.compact,
                 a.commit_review,
                 a.input_file,
+                a.require_rules,
             )
         )
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:

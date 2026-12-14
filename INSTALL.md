@@ -1,0 +1,25 @@
+# Install Common Ground
+
+An agent with terminal access can handle this request from the repository URL. Use a separate checkout of the requested repository. Verify its origin, record the full commit, and inspect the installer and build inputs before executing them. Keep the user's project untouched.
+
+## Install the skill
+
+Use Python 3.10+ and Git. Select the client the user requested or the client running this session. Repeat --client to target several clients.
+
+    python -X utf8 projects/toolkit/scripts/install.py --client codex
+
+Read the preview. Check each resolved destination and the digest. Add --apply to install. Repeat the preview and confirm that all entries are current. Keep any backup paths in the handoff. Reopen a session if skill discovery needs it.
+
+The supported client names are codex, opencode and claude. Paths are ~/.agents/skills, ~/.config/opencode/skills and ~/.claude/skills. An existing Codex copy in ~/.codex/skills is included when targeting Codex. Shared paths are deduplicated. A shared skill directory can affect more than one client.
+
+For an old unmarked bundle, inspect its six files before selecting --adopt-legacy. This explicitly permits replacement after a backup. Never use this option to discard edits. Unknown files and changes to marked installations stop the operation.
+
+## Verify
+
+Use the installed absolute path reported by the installer. Run python -I -X utf8 PATH/cg.pyz layout --help. Confirm the skill and its references are readable. Tell the user the version, verified locations, available commands and any untested client behavior. A successful file check does not prove the host loaded the skill.
+
+Project enrollment, MCP write permissions, editor extensions and remote publication are separate choices. For project setup see [portable.md](projects/toolkit/portable.md). For client views see [clients](projects/toolkit/clients/README.md).
+
+## Retire
+
+Use the same client selection with --remove to preview. Add --apply to move the installed bundle to a backup outside the skill directory. Keep project files and history intact. Restore a backup only into a vacant destination. Multiple destinations are processed individually. After an interruption check each location before retrying.

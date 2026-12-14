@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {decode,snapshot,compact} from './desk.mjs'
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+
+const fixture = tasks => '<!doctype html><!-- Common Ground snapshot -->\n<script type="application/json" id="data">' +
+  JSON.stringify({name:'ALS',tip:'a'.repeat(40),time:'2026-01-01T12:00Z',tasks}).replaceAll('<','\\u003c') +
+  '</script><script>throw Error("unused")</script>'
+const task = {id:'M',goal:'map/test',blocked:[],status:'done'}
+test('terminal and Claude agree without exposing task text or using a fallback directory', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'cg 项目 '))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const run = (arg,input='') => spawnSync(process.execPath,
+    [fileURLToPath(new URL('./status.mjs',import.meta.url)),arg],
+    {cwd:root,input,encoding:'utf8',timeout:4000})
+  assert.equal(run('.').status,1)
+  fs.writeFileSync(path.join(root,'board.html'),fixture([
+    task,{...task,id:'P',question:{text:'private'}},{...task,id:'X',blocked:['P']}
+  ]))
+  const shell = run('.')
+  assert.equal(shell.status,0)
+  assert.match(shell.stdout,/快照 .*aaaaaaaaa 待决策1 依赖受阻1 已验收1/)
+  assert.doesNotMatch(shell.stdout,/ALS|map|private/)
+  const claude = run('--claude',JSON.stringify({workspace:{project_dir:root,current_dir:'ignored'}}))
+  assert.equal(claude.stdout,shell.stdout)
+  for (const input of ['bad','{}','{"workspace":{"project_dir":"."}}']) {
+    assert.match(run('--claude',input).stdout,/无法确定项目/)
+  }
+})
+test('prioritize decisions, hide stale results from accepted totals', () => {
+  const data = decode(fixture([
+    task,{...task,id:'N',verifyCurrent:true},{...task,id:'O',blocked:['N']},
+    {...task,id:'P',question:{text:'<script>\\n'},blocked:['N']},
+    {...task,id:'Q',status:'review'},{...task,id:'R',status:'open'}
+  ]))
+  assert.deepEqual(data.children.map(x=>x.title),['待决策','依赖受阻','需核对','待复核','可认领','已验收'])
+  assert.deepEqual(data.children.map(x=>x.detail),Array(6).fill('1'))
+  assert.match(compact(data),/快照/)
+  assert.ok(data.children[0].children[0].children.some(node=>node.title.includes('<script>')))
+})
+test('evaluate deadlines at view time', () => {
+  const html = fixture([{...task,status:'active',check:'2026-01-01T12:00Z',expires:'2026-01-01T13:00Z'}])
+  const show = h => decode(html, Date.parse('2026-01-01T'+h+':00Z'))
+  assert.equal(show(11).children[0].title,'进行中')
+  assert.equal(show(12).children[0].title,'待确认')
+  assert.equal(show(13).children[0].title,'核查接管')
+  assert.equal(show(13).next,Infinity)
+})
+test('missing, changed, invalid and linked files', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),'desk-'))
+  const file = path.join(directory,'board.html')
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}))
+  assert.match(snapshot(directory).title,/未生成/)
+  fs.writeFileSync(file,fixture([task]))
+  assert.equal(snapshot(directory).title,'ALS')
+  fs.writeFileSync(file,'hello')
+  assert.match(snapshot(directory).title,/不可用/)
+  fs.writeFileSync(file,fixture([task]))
+  fs.renameSync(file,file+'.copy')
+  fs.symlinkSync(file+'.copy',file)
+  assert.match(snapshot(directory).title,/不可用/)
+})
