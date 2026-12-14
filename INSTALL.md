@@ -14,6 +14,12 @@ The supported client names are codex, opencode and claude. Paths are ~/.agents/s
 
 For an old unmarked bundle, inspect its six files before selecting --adopt-legacy. This explicitly permits replacement after a backup. Never use this option to discard edits. Unknown files and changes to marked installations stop the operation.
 
+## In-client entry points
+
+For Codex, also install the chat shortcut unless the user wants only the main skill. Copy skills/cg/SKILL.md into a new ~/.codex/skills/cg directory. If a cg skill already exists, preserve it and report any conflict. Check the copied file against the source. The shortcut needs the common-ground skill. Remove the shortcut separately when retiring the main skill, after checking for edits.
+
+In a new Codex project conversation, try $cg or ask to see the team. For OpenCode, the skill provides conversation replies. The /cg menu and /cgpanel require the separate [TUI plugin](projects/toolkit/clients/README.md). Preserve existing client settings.
+
 ## Verify
 
 Use the installed absolute path reported by the installer. Run python -I -X utf8 PATH/cg.pyz layout --help. Confirm the skill and its references are readable. Tell the user the version, verified locations, available commands and any untested client behavior. A successful file check does not prove the host loaded the skill.

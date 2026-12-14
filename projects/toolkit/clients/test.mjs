@@ -7,9 +7,12 @@ import {decode,snapshot,compact} from './desk.mjs'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
-const fixture = tasks => '<!doctype html><!-- Common Ground snapshot -->\n<script type="application/json" id="data">' +
-  JSON.stringify({name:'ALS',tip:'a'.repeat(40),time:'2026-01-01T12:00Z',tasks}).replaceAll('<','\\u003c') +
-  '</script><script>throw Error("unused")</script>'
+const fixture = tasks => JSON.stringify({format:'common-ground/members-v1',name:'ALS',tip:'a'.repeat(40),time:'2026-01-01T12:00Z',tasks})
+function cache(root){
+  const dir=path.join(root,'.git','cg-local')
+  fs.mkdirSync(dir,{recursive:true})
+  return path.join(dir,'status.json')
+}
 const task = {id:'M',goal:'map/test',blocked:[],status:'done'}
 test('one signature with mixed urgency and a private mirror',t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'cg-private-'))
@@ -18,7 +21,7 @@ test('one signature with mixed urgency and a private mirror',t=>{
   fs.mkdirSync(folder,{recursive:true})
   const active={...task,status:'active',owner:'Lin',check:'2026-01-02T00:00Z',expires:'2026-01-03T00:00Z'}
   fs.writeFileSync(path.join(root,'board.html'),fixture([task]))
-  fs.writeFileSync(path.join(folder,'board.html'),fixture([active,
+  fs.writeFileSync(cache(root),fixture([active,
     {...active,id:'Q',expires:'2026-01-01T11:00Z'},
     {...active,id:'U',owner:'Kai',blocked:['Q']}]))
   const s=snapshot(root,Date.parse('2026-01-01T12:00Z'))
@@ -26,7 +29,9 @@ test('one signature with mixed urgency and a private mirror',t=>{
   assert.match(s.summary,/在领2 推进0 待确认0 等待1 到期1/)
   assert.equal(s.sections[0].children[0].children.length,2)
   assert.match(compact(s),/在领2/)
-  fs.writeFileSync(path.join(folder,'board.html'),'manual')
+  assert.equal(s.byModule[0].children.length,3)
+  assert.ok(s.sections[0].children[0].children[0].children.length)
+  fs.writeFileSync(cache(root),'manual')
   assert.match(snapshot(root).title,/不可用/)
 })
 test('module roots, nested repos, index-only, symlinks and snapshot precedence', t=>{
@@ -40,9 +45,9 @@ test('module roots, nested repos, index-only, symlinks and snapshot precedence',
  assert.match(snapshot(sub).detail,/仅索引.*模块 1.*缓冲区 1/)
  fs.mkdirSync(path.join(sub,'.git'))
  assert.equal(snapshot(sub).indexed,undefined)
- fs.writeFileSync(path.join(root,'board.html'),fixture([task]))
+ fs.writeFileSync(cache(root),fixture([task]))
  assert.equal(snapshot(root).children[0].title,'已验收')
- assert.equal(snapshot(root).children[1].children[0].detail,'src')
+ assert.equal(snapshot(root).children.find(x=>x.title==='模块').children[0].detail,'src')
  fs.writeFileSync(f,JSON.stringify({version:1,modules:{code:'../not-local'}}))
  assert.equal(snapshot(root).children.at(-1).title,'索引不可用')
 })
@@ -53,7 +58,7 @@ test('terminal and Claude agree without exposing task text or using a fallback d
     [fileURLToPath(new URL('./status.mjs',import.meta.url)),arg],
     {cwd:root,input,encoding:'utf8',timeout:4000})
   assert.equal(run('.').status,1)
-  fs.writeFileSync(path.join(root,'board.html'),fixture([
+  fs.writeFileSync(cache(root),fixture([
     task,{...task,id:'P',question:{text:'private'}},{...task,id:'X',blocked:['P']}
   ]))
   const shell = run('.')
@@ -87,7 +92,7 @@ test('evaluate deadlines at view time', () => {
 })
 test('missing, changed, invalid and linked files', t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'desk-'))
-  const file = path.join(directory,'board.html')
+  const file = cache(directory)
   t.after(()=>fs.rmSync(directory,{recursive:true,force:true}))
   assert.match(snapshot(directory).title,/未发现/)
   fs.writeFileSync(file,fixture([task]))

@@ -7,18 +7,22 @@ import time
 from pathlib import Path
 
 import cg
-import overview
+import json
+import os
+import tempfile
+import panel
 
 
 def destination(root):
-    dest = root / ".git/cg-local/board.html"
+    dest = root / ".git/cg-local/status.json"
     for p in (root / ".git", dest.parent, dest):
         try:
             info = p.lstat()
         except FileNotFoundError:
             break
         if (
-            getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+            getattr(info, "st_file_attributes", 0)
+            & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
             or (p == dest and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1))
             or (p != dest and not stat.S_ISDIR(info.st_mode))
         ):
@@ -53,7 +57,30 @@ def refresh(api, *, enable=False):
         destination(root)
         if not enable and not dest.exists():
             raise ValueError("已关闭快照")
-        overview.export(dest, data)
+        payload = json.dumps(panel.compact(data), ensure_ascii=False).encode()
+        if len(payload) > 16 * 1024 * 1024:
+            raise ValueError("Client cache exceeds 16 MiB")
+        with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as handle:
+            temp = Path(handle.name)
+        try:
+            temp.write_bytes(payload)
+            destination(root)
+            if dest.exists():
+                if dest.stat().st_size > 16 * 1024 * 1024:
+                    raise ValueError("Client cache too large")
+                old=json.loads(dest.read_bytes())
+                if not isinstance(old,dict) or old.get("format") != panel.FORMAT:
+                    raise ValueError("Unrecognized client cache")
+                os.replace(temp, dest)
+            elif enable:
+                if os.name == "nt":
+                    os.rename(temp, dest)
+                else:
+                    os.link(temp, dest)
+            else:
+                raise ValueError("View disabled")
+        finally:
+            temp.unlink(missing_ok=True)
         return dest, tip
     finally:
         lock.rmdir()

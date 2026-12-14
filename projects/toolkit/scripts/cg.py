@@ -172,7 +172,7 @@ def save(remote, tip, events, content=None, *, receipt=None, proof=None):
     except (ValueError, subprocess.TimeoutExpired) as exc:
         raise PublicationError(commit) from exc
     try:
-        if (ROOT / ".git/cg-local/board.html").is_file():
+        if (ROOT / ".git/cg-local/status.json").is_file():
             from types import SimpleNamespace
             from mirror import refresh
 

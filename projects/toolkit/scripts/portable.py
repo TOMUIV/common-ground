@@ -13,6 +13,7 @@ FILES = (
     "team.py",
     "briefing.py",
     "mirror.py",
+    "panel.py",
     "intake.py",
     "onboarding.py",
     "overview.py",
@@ -32,7 +33,7 @@ import sys
 if len(sys.argv)==1:
     sys.exit("python -I -X utf8 cg.pyz board --repo PATH")
 command=sys.argv[1]
-if command in ("layout","maintain","mirror","team","intake","desk","bridge","receipt","decide","results","authority","guard"):
+if command in ("layout","maintain","mirror","panel","team","intake","desk","bridge","receipt","decide","results","authority","guard"):
     del sys.argv[1]
 else:
     command="cg"

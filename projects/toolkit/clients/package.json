@@ -3,7 +3,7 @@
   "displayName": "Common Ground",
   "publisher": "TOMUIV",
   "description": "Explore the current project's Common Ground snapshot.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "engines": {"vscode": "^1.82.0"},
   "main": "./vscode.cjs",

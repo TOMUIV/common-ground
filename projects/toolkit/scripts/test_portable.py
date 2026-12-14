@@ -13,6 +13,24 @@ class Portable(unittest.TestCase):
     call = test_cg.Cli.call
     setUp = test_cg.Cli.setUp
 
+    def test_member_scope_after_review_and_release(self):
+        package = self.path / "cg.pyz"
+        portable.build(package)
+        for action in ("handoff", "return", "accept"):
+            test_cg.Cli.new(self, action)
+            test_cg.Cli.act(self, "claim", action, 0)
+            if action != "handoff":
+                test_cg.Cli.act(self, "submit", action, 1)
+            test_cg.Cli.act(self, action, action, 1,
+                            "Dev" if action == "handoff" else "Reviewer")
+        result = json.loads(subprocess.check_output(
+            [sys.executable, "-I", "-X", "utf8", package, "panel",
+             "--repo", self.path, "--member", "Dev"],
+            cwd=self.path, env=self.env, timeout=25))
+        self.assertEqual([t["id"] for t in result["tasks"]], ["accept"])
+        self.assertEqual(result["members"], [])
+        self.assertEqual(result["holding"], 0)
+
     def test_mirror(self):
         package = self.path / "test.pyz"
         portable.build(package)
@@ -27,7 +45,7 @@ class Portable(unittest.TestCase):
                 timeout=30,
             )
 
-        dest = self.path / ".git/cg-local/board.html"
+        dest = self.path / ".git/cg-local/status.json"
         self.assertNotEqual(cli("mirror").returncode, 0)
         self.assertFalse(dest.exists())
         self.assertEqual(cli("mirror", "--enable").returncode, 0)
@@ -38,8 +56,57 @@ class Portable(unittest.TestCase):
         self.assertIn(
             self.git("rev-parse", "coordination"), dest.read_text(encoding="utf8")
         )
+        self.assertFalse((dest.parent / "board.html").exists())
+        self.assertNotIn("history", json.loads(dest.read_bytes()))
+        self.assertEqual(
+            json.loads(cli("panel", "--module", "module").stdout)["matching"], 1
+        )
+        self.assertEqual(
+            json.loads(cli("panel", "--member", "Worker").stdout)["matching"], 0
+        )
+        self.assertEqual(
+            cli(
+                "claim",
+                "Task",
+                "--by",
+                "Worker",
+                "--epoch",
+                "0",
+                "--base",
+                "v1",
+                "--check",
+                "20",
+                "--ttl",
+                "60",
+                "--note",
+                "go",
+            ).returncode,
+            0,
+        )
+        self.assertEqual(
+            json.loads(cli("panel", "--member", "Worker").stdout)["holding"], 1
+        )
+        result = cli(
+            "submit",
+            "Task",
+            "--by",
+            "Worker",
+            "--epoch",
+            "1",
+            "--base",
+            "v1",
+            "--evidence",
+            "demo",
+            "--note",
+            "ready",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        reviewed = json.loads(cli("panel", "--member", "Worker").stdout)
+        self.assertEqual(reviewed["matching"], 1)
+        self.assertEqual(reviewed["holding"], 0)
+        self.assertEqual(reviewed["tasks"][0]["status"], "review")
         dest.write_bytes(b"private")
-        result = cli("note", "Task", "--epoch", "0", "--by", "Worker", "--note", "new")
+        result = cli("note", "Task", "--epoch", "1", "--by", "Worker", "--note", "new")
         self.assertEqual(result.returncode, 0)
         self.assertIn("mirror", result.stderr)
         self.assertEqual(dest.read_bytes(), b"private")

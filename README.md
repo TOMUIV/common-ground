@@ -1,6 +1,6 @@
 # Common Ground
 
-Common Ground coordinates multiple coding agents and people through Git. It provides task claims, versioned handoffs, independent review, dependency invalidation, and offline dashboards. It runs on demand without a scheduler or a resident service.
+Common Ground coordinates multiple coding agents and people through Git. It provides task claims, versioned handoffs, independent review, dependency invalidation, and in-client team views. It runs on demand without a scheduler or a resident service.
 
 ## Install from a link
 
@@ -12,20 +12,19 @@ Give your agent this request.
 
 The [installer](INSTALL.md) builds a self-contained skill for Codex, Claude Code and OpenCode. The source SKILL.md needs its packaged commands and references. Keep a separate checkout for installation.
 
-## Try a handoff
+## See your team
 
-Use Python 3.10+ and Git. Run these commands from the checkout with fresh output paths.
+In Codex, ask “Show the team” or “看团队”. With the shortcut installed, try `$cg`, `$cg member Lin` or `$cg task T1`. The reply appears in the conversation. Ask again for a fresh local reading.
 
-    python projects/toolkit/scripts/portable.py cg.pyz
+In the OpenCode terminal plugin, type `/cg` to search by status, owner or module. Enter expands a row and Esc goes back. In a session use `/cgpanel` to open the panel. Press Esc to close it or Enter for the menu.
 
-    python projects/toolkit/scripts/demo.py ../common-ground-demo
-    python -I -X utf8 cg.pyz desk --repo ../common-ground-demo --open
+To inspect a local checkout from a terminal, use the installed skill's absolute path.
 
-Open a decision, inspect the evidence and download a reply. Preview the reply with the decide command before applying it. Close the tab when done. The local viewer exits after three idle minutes. The generated board.html also works offline.
+    python -I -X utf8 PATH/cg.pyz panel --repo ../my-project
 
 ## Bring a project
 
-Ask your agent to preview the project layout, preserve existing files and identify one task to hand off. For an example with separate data, analysis and report modules, see the [ALS layout](projects/protocol/layout.md) and [interactive walkthrough](projects/protocol/als.html). Download the HTML to explore the fictional example. The layout guide includes recommended manual checks beyond the shallow audit.
+Ask your agent to preview the project layout, preserve existing files and identify one task to hand off. For an example with separate data, analysis and report modules, see the [ALS layout](projects/protocol/layout.md). The layout guide includes recommended manual checks beyond the shallow audit.
 
 Use the [portable guide](projects/toolkit/portable.md) for enrollment, inboxes, file intake, dependency notices and selected results. The [protocol](projects/protocol/README.md) explains ownership and review. With the [MCP adapter](projects/toolkit/mcp.md), managed writes can require the agent to fetch the current rules. Direct Git writes need separate controls.
 
@@ -39,17 +38,17 @@ Check the proposed files and repeat with `--apply TOKEN` using the returned toke
 
 New layouts check the target module's registration, guide and navigation on submission and acceptance. Existing projects can opt in with `maintain --enable-checks`. In [MCP sessions](projects/toolkit/mcp.md), grant one worker `--maintain-module report` or let a reviewer read the existing guide with `--guide-module report`. Both options are off by default. The checks cannot assess the quality of the writing.
 
-## Choose a view
+## How the clients stay current
 
-Version 0.4 adds a member and module view. Select a member to see their assignments, or a module to inspect decisions, dependency changes and evidence. Counts use distinct owner signatures with at least one unexpired claim. They cannot tell whether a process is online. Each member's badge shows the most urgent duty. Shared input versions and matching deliverable names prompt a comparison before work starts.
+The chat query reads local Git data on demand. The tracking branch may lag behind the remote. Holder counts use distinct names with at least one unexpired claim. Online presence is unknown. When a checkpoint is missing, the client can still show the local project index.
 
-For an existing coordination branch in a local clone with a private Git directory, enable a dashboard once.
+OpenCode and VS Code can read a local snapshot in a trusted checkout with a private Git directory. Enable it once for a project that already has a coordination branch.
 
-    python -I -X utf8 cg.pyz mirror --repo ../my-project --enable
+    python -I -X utf8 PATH/cg.pyz mirror --repo ../my-project --enable
 
-Open `.git/cg-local/board.html` locally. Common Ground refreshes it after successful coordination writes in that checkout. After fetching updates from elsewhere, run the same command without `--enable`. There is no background polling service. Remove the snapshot while idle to opt out. Do not share this file or the Git directory with unauthorized readers.
+Common Ground refreshes `.git/cg-local/status.json` after successful coordination writes in that checkout. After fetching external changes, run the same command without `--enable`. Keep the cache private. No background service is required.
 
-The [release](https://github.com/TOMUIV/common-ground/releases/latest) includes cg.pyz, a VS Code extension, an OpenCode terminal plugin and terminal counts. See [client setup](projects/toolkit/clients/README.md). Codex can use the skill and terminal. Claude Code can consume counts through its status line, tested with JSON input only. Clients prefer the local mirror, then an exported board.html. With just a project index they show module and buffer counts.
+The [release](https://github.com/TOMUIV/common-ground/releases/latest) includes the portable tool, VS Code tree, OpenCode terminal plugin and terminal counts. See [client setup](projects/toolkit/clients/README.md). The Claude Code status line was tested with JSON input only.
 
 Keep full dashboards private. For a second device, export only approved results. An offline copy may become stale.
 

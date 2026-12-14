@@ -18,15 +18,14 @@ function bucket(t, now) {
 function clean(value) {
   return String(value ?? '').replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/gu,' ').trim().slice(0,500)
 }
-function decode(html, now = Date.now()) {
-  if (!html.startsWith('<!doctype html><!-- Common Ground snapshot -->')) throw Error('Unknown format')
-  const found = html.match(/<script type="application\/json" id="data">([^<]+)<\/script>/)
-  if (!found) throw Error('Missing data')
-  const data = JSON.parse(found[1])
+function decode(raw, now = Date.now()) {
+  const data = JSON.parse(raw)
+  if(data.format!=='common-ground/members-v1')throw Error('Unknown format')
   if (!Array.isArray(data.tasks) || !Number.isFinite(Date.parse(data.time)) ||
       !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(data.tip)) throw Error('Missing checkpoint')
   const groups = titles.map(title => ({title, children: []}))
   const owners=new Map()
+  const modules=new Map()
   let next = Infinity
   for (const t of data.tasks) {
     if (!t.id || !t.goal) throw Error('Invalid task')
@@ -50,11 +49,16 @@ function decode(html, now = Date.now()) {
       ['待核对',t.verifySources?.join(' / ')], ['输入', t.required_base || t.base],
       ['证据',t.evidence], ['记录',t.note]
     ]
-    groups[bucket(t,now)].children.push({
+    const row={
       title: clean(t.goal), detail: clean(t.id),
       children: info.filter(([,v]) => v !== undefined && v !== null && v !== '')
                     .map(([label,v]) => ({title: label + ' · ' + clean(v)}))
-    })
+    }
+    groups[bucket(t,now)].children.push(row)
+    const group=clean(t.goal.split('/')[0])
+    if(!modules.has(group))modules.set(group,[])
+    modules.get(group).push(row)
+    if(t.status==='active' && owners.has(t.owner))owners.get(t.owner).children.at(-1).children=row.children
   }
   const stamp = new Date(data.time).toLocaleString('zh-CN',{hour12:false})
   const counts=[0,0,0,0]
@@ -70,7 +74,8 @@ function decode(html, now = Date.now()) {
   const sections=[{title:'在领成员',detail:String(holding),children:roster},
     {title:'跨组待确认',detail:String(routes.length),children:routes},
     {title:'待查重',detail:String(overlaps.length),children:overlaps}].filter(g=>g.children.length)
-  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,
+  const byModule=Array.from(modules,([title,children])=>({title,detail:String(children.length),children}))
+  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,byModule,
           children: groups.filter(group => group.children.length).map(group => ({
             ...group, detail: String(group.children.length)
           }))}
@@ -79,7 +84,7 @@ function decode(html, now = Date.now()) {
 function board(directory, now) {
   let fd
   try {
-    const file = path.join(directory,'board.html')
+    const file = path.join(directory,'status.json')
     const info = fs.lstatSync(file)
     if (!info.isFile() || info.nlink !== 1 || info.size > 16*1024*1024) throw Error('Invalid snapshot')
     fd = fs.openSync(file,'r')
@@ -89,7 +94,7 @@ function board(directory, now) {
     if (fs.readSync(fd,bytes,0,bytes.length,0) !== bytes.length) throw Error('Changed')
     return decode(bytes.toString('utf8'),now)
   } catch (error) {
-    return {title: error.code === 'ENOENT' ? '未生成 board.html' : '快照不可用，请重新生成', children: []}
+    return {title: '客户端数据不可用，请重新同步', children: []}
   } finally {
     if (fd !== undefined) fs.closeSync(fd)
   }
@@ -103,7 +108,7 @@ function projectRoot(directory) {
     try {
       const s = fs.lstatSync(dir)
       if (!s.isDirectory() || s.isSymbolicLink()) return undefined
-      if (fs.existsSync(path.join(dir,'.cg')) || fs.existsSync(path.join(dir,'board.html'))) return dir
+      if (fs.existsSync(path.join(dir,'.cg'))) return dir
       if (fs.existsSync(path.join(dir,'.git'))) return privateDir(dir)?dir:undefined
       if (fs.existsSync(path.join(dir,'.bigproject.json'))) break
     } catch { return undefined }
@@ -146,7 +151,7 @@ function privateDir(root) {
   try {
     const git=path.join(root,'.git'), local=path.join(git,'cg-local')
     if(fs.lstatSync(git).isDirectory() && fs.lstatSync(local).isDirectory()) {
-      fs.lstatSync(path.join(local,'board.html'))
+      fs.lstatSync(path.join(local,'status.json'))
       return local
     }
   } catch { /* Optional local view */ }
@@ -154,10 +159,11 @@ function privateDir(root) {
 function snapshot(directory,now) {
   const root=projectRoot(directory)
   if(!root)return {title:'未发现项目索引或快照',children:[]}
-  const source=privateDir(root)||root
-  const hasBoard=source!==root||fs.existsSync(path.join(root,'board.html'))
-  const card=hasBoard?board(source,now):{title:clean(path.basename(root)),detail:'仅索引 · 未导出任务快照',children:[]}
+  const source=privateDir(root)
+  const hasBoard=!!source
+  const card=hasBoard?board(source,now):{title:clean(path.basename(root)),detail:'仅索引 · 未同步任务',children:[]}
   if(card.sections)card.children.push(...card.sections)
+  if(card.byModule?.length)card.children.push({title:'按模块查看',detail:String(card.byModule.length),children:card.byModule})
   if(!fs.existsSync(path.join(root,'.cg')))return card
   try {
     const groups=indexed(root)

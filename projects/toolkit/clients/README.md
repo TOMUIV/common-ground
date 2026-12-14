@@ -1,20 +1,24 @@
-# 项目快照
+# 客户端内看板
 
-0.4 优先读取当前副本 .git/cg-local/board.html，其次读取项目根的 board.html。只在本机目录使用。向上查找已登记项目，到独立 Git 根为止。没有看板时只显示模块和缓冲区。
+0.5 直接读本地 .git/cg-local/status.json 和项目索引。在独立 Git 根停止查找。无协作缓存时只显示模块和缓冲区。
 在可信的独立副本运行 python cg.pyz mirror --repo . --enable，重开客户端。通过 cg 在本副本写入时更新，拉取外部改动后用 mirror --repo . 刷新。文件监听受客户端排除规则影响。
 在领按有效认领署名去重，未连接会话进程。成员按最紧急状态归类，依次为到期、待确认、等待、推进。成员详情仍列出逾期任务。
 
-在项目根按需生成 board.html。面板只读取标准快照内的 JSON，不运行 HTML。请仅向有权查看历史的成员提供文件。缺文件、链接、超过 16 MiB 或解析失败时不沿用旧数据。
+时钟会让任务转为待确认或核查接管。重要决定先核对 Git 版本。缓存只供本机授权成员使用。
 
-    python cg.pyz board --repo . --html board.html
+## Codex
 
-显示的是上次导出时的记录。时钟可让任务转为待确认或核查接管。刷新面板只重读磁盘。更新 Git 后需要重新导出。重要决定先核对最新版本。完整看板在浏览器中打开受信任的本地生成文件。
+安装 common-ground 后，在项目会话里说「看团队」「看成员 Lin」或「看任务 T1」。也可以将仓库 skills/cg/SKILL.md 复制到空闲的 ~/.codex/skills/cg/SKILL.md，在新会话用 $cg。已有同名 Skill 时保留原文件。移除时仅移走自己安装的副本。
+
+Skill 用已安装的 cg.pyz panel --repo 项目根 直接读取本地 Git，按需在聊天中回答，不依赖缓存或侧栏。跟踪分支可能落后于远端。
 
 ## VS Code
 
 从发布页下载并核对校验和，运行 code --install-extension common-ground.vsix。打开本地可信工作区。资源管理器中的 Common Ground 可展开任务、证据和阻塞项。每个工作区根目录单独显示。标题栏可手动刷新。卸载用 code --uninstall-extension TOMUIV.common-ground-desk。
 
 ## OpenCode 终端
+
+输入 /cg，在客户端内搜索并选择状态、成员、模块和任务。Enter 展开，Esc 返回。会话中用 /cgpanel 打开团队面板，按 Esc 关闭，按 Enter 进入详情菜单。仅显示当前目录的项目信息，不向模型提交请求。
 
 核对校验和后解压 common-ground-opencode.zip。把解压出的 common-ground 目录的绝对 file URI 加入 cli.json 的 plugins 数组。示例为 file:///D:/Tools/common-ground。保留其他条目。在项目根启动独立本地客户端。首页显示分组计数，会话侧栏提供任务摘要。仅当当前会话目录与启动目录一致时显示。卸载时移除该条目并重开客户端。
 
@@ -39,4 +43,4 @@ Claude Code 可选用[状态栏](https://code.claude.com/docs/en/statusline)。�
 
 在本目录运行 python package_views.py dist，输出到新目录。各包只包含各自的入口、必要元数据和读取快照所需的代码。开发时可用 Code 的 --extensionDevelopmentPath 指向本目录。
 
-node test.mjs 检查状态分类、时钟和文件读取。host-test.cjs 供 VS Code 扩展测试宿主使用，工作区指向 demo.py 创建的演示仓库。终端需另查插件加载、实际渲染和重导出后的时间变化。
+node test.mjs 检查状态分类、时钟和文件读取。host-test.cjs 供 VS Code 扩展测试宿主使用，演示仓库先启用 mirror。终端需另查插件加载、菜单和到期显示。

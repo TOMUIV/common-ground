@@ -63,15 +63,29 @@ brief 只读本地 Git 快照。有 origin 时用已缓存的 origin/coordinatio
 
 接收人先核对来源、版本和适用范围。用当前通知的 receipt 留下影响说明。通知只能由有署名的当前负责人确认，认领轮次或来源变化后需重新读取。未认领时等待接手。验收后只追踪新的上游变化。确认留言只标记沟通，不会解除阻塞、刷新证据或替代验收。普通 Git 署名依赖成员守约。
 
-## 本地浏览器看板
+## 客户端内看板
+
+在会话中说「看团队」「查看模块 report」或「查看成员 Lin」。Agent 用 panel 读取本地协作记录，在会话内直接列出成员、决策、风险和待验收项。
+
+    python cg.pyz panel --repo .
+    python cg.pyz panel --repo . --member Lin
+    python cg.pyz panel --repo . --module report
+    python cg.pyz panel --repo . --task T1
+
+按 nextOffset 继续加 --offset 读下一页。各页需核对 tip。projectCounts 为项目总量，matching 为筛选后的任务数。没有协作分支时只报告索引。
+按成员查会列出其负责、待验收和已验收的任务，排除已释放的认领。在领人数仅统计未过期的认领署名。
 
 在已有本地协作记录的独立副本中，核实 .git 不对外共享后可运行
 
     python cg.pyz mirror --repo . --enable
 
-完整看板存于 .git/cg-local/board.html，含项目历史。启用后本副本通过 cg 写入协作记录时刷新。没有常驻进程。
+客户端数据缓存存于 .git/cg-local/status.json，包含当前任务，不复制历史和附件。启用后本副本通过 cg 写入协作记录时刷新。没有常驻进程。
 从其他副本同步后运行 mirror --repo . 重建，只读本地引用。有 origin 时使用缓存的远端协作分支。
-关闭时在没有写入的情况下移走这份本地 HTML。保留公开导出和工作目录内容。刷新失败不撤销已完成的协作写入。
+关闭时在没有写入的情况下移走这份缓存。刷新失败不撤销已完成的协作写入。旧版导出不再更新。
+
+## 旧版手动导出
+
+仅在用户明确要求时使用。
 
     python -I -X utf8 cg.pyz desk --repo . --open
 

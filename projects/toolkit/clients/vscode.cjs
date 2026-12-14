@@ -27,7 +27,7 @@ async function activate(context) {
     watchers.forEach(w => w.dispose())
     watchers = roots().map(folder => {
       const root=projectRoot(folder.uri.fsPath)||folder.uri.fsPath
-      const w = workspace.createFileSystemWatcher(new vscode.RelativePattern(root,'{board.html,.git/cg-local/board.html,.cg/project.json,buffer/*}'))
+      const w = workspace.createFileSystemWatcher(new vscode.RelativePattern(root,'{.git/cg-local/status.json,.cg/project.json,buffer/*}'))
       w.onDidChange(schedule)
       w.onDidCreate(schedule)
       w.onDidDelete(schedule)
