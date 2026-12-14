@@ -42,7 +42,7 @@ export default Plugin.define({
         else return
       }
     }
-    const card = (sessionID?: () => string, full=false) => {
+    const card = (sessionID?: () => string, full=false, strip=false) => {
         const [label, setLabel] = createSignal("")
         createEffect(() => {
           const directory = sessionID
@@ -56,12 +56,14 @@ export default Plugin.define({
           const refresh = () => {
             clearTimeout(timer)
             const s = desk.snapshot(directory, Date.now())
-            if (!s.detail) setLabel("Common Ground · " + s.title)
+            if (strip) setLabel(desk.strip(s))
+            else if (!s.detail) setLabel("Common Ground · " + s.title)
             else if(full) setLabel(["Common Ground   ↵ 查看详情 · Esc 关闭",s.title,s.detail,s.summary,
               ...s.children.flatMap((g:any)=>["",g.title+"  "+g.detail,
                 ...g.children.slice(0,8).map((x:any)=>"  "+x.title+"   "+(x.detail||"")),
                 ...(g.children.length>8?["  … /cg 筛选全部"]:[])])].filter(x=>x!=null).join("\n"))
-            else if (sessionID || s.indexed || s.summary) setLabel("Common Ground   /cg\n" + desk.compact(s))
+            else if (!sessionID && s.glance) setLabel("Common Ground · " + s.title + "\n" + s.glance)
+            else if (sessionID || s.indexed || s.summary) setLabel("Common Ground\n" + desk.compact(s))
             else setLabel("Common Ground · " + s.detail + "\n" +
               s.children.map(group => group.title + " " + group.detail).join("  "))
             if (Number.isFinite(s.next)) timer = setTimeout(refresh, Math.min(2147483647, Math.max(1,s.next-Date.now()+1)))
@@ -85,10 +87,13 @@ export default Plugin.define({
             } catch { /* Optional directories can be absent. */ }
           }
         })
-        return <text>{label()}</text>
+        return <>{label() && <text onMouseDown={event=>{
+          if(!full && event.button===0)void browse()
+        }}>{label()}</text>}</>
     }
     const home = context.ui.slot({append:"home.footer", render: () => card()})
     const side = context.ui.slot({append:"sidebar.content", render: props => card(() => props.sessionID)})
+    const ribbon = context.ui.slot({append:"session.composer.top", render: props => card(() => props.sessionID,false,true)})
     const panel = context.ui.slot({append:"session.panel", render: props =>
       props.name==="common-ground" ? <scrollbox flexGrow={1} focused={props.focused}
         onKeyDown={event=>{
@@ -110,6 +115,6 @@ export default Plugin.define({
       ]}))
       return null
     }})
-    return () => { home(); side(); panel(); keys() }
+    return () => { home(); side(); ribbon(); panel(); keys() }
   }
 })

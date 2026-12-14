@@ -180,6 +180,13 @@ def save(remote, tip, events, content=None, *, receipt=None, proof=None):
                                     board_data=board_data, load_events=load_events))
     except Exception:
         print("协作已写入，看板可能过期。请用 mirror 复查。", file=sys.stderr)
+    try:
+        import desktop
+        if desktop.location(ROOT).is_file():
+            import panel
+            desktop.publish(ROOT, panel.report(ROOT, desktop=True))
+    except Exception:
+        print("协作已写入，右侧摘要可能过期。请用 panel --desktop 复查。", file=sys.stderr)
     return commit
 
 

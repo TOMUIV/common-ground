@@ -1,12 +1,16 @@
 # 客户端内看板
 
-0.5 直接读本地 .git/cg-local/status.json 和项目索引。在独立 Git 根停止查找。无协作缓存时只显示模块和缓冲区。
+OpenCode 和 VS Code 直接读本地 .git/cg-local/status.json 和项目索引。在独立 Git 根停止查找。无协作缓存时只显示模块和缓冲区。
 在可信的独立副本运行 python cg.pyz mirror --repo . --enable，重开客户端。通过 cg 在本副本写入时更新，拉取外部改动后用 mirror --repo . 刷新。文件监听受客户端排除规则影响。
 在领按有效认领署名去重，未连接会话进程。成员按最紧急状态归类，依次为到期、待确认、等待、推进。成员详情仍列出逾期任务。
 
 时钟会让任务转为待确认或核查接管。重要决定先核对 Git 版本。缓存只供本机授权成员使用。
 
 ## Codex
+
+在可信项目开工时，Skill 指示 Agent 用 panel --desktop --repo 项目根 生成本机摘要，并通过 open_in_codex 在右侧文件面板打开一次。无需输入看板指令。仅打开空会话不会触发。该面板依赖客户端的文件预览和刷新能力。
+
+摘要位于 ~/.common-ground 下按项目路径区分的目录。包含任务标识、目标和负责人，请保留在本机。本副本用 cg 写入协作记录后会更新。到期或外部同步后需重新读取。若手工编辑过摘要，工具会停止覆盖。关闭标签不影响文件更新，移走生成的文件可停止自动更新，直到下次生成。
 
 安装 common-ground 后，在项目会话里说「看团队」「看成员 Lin」或「看任务 T1」。也可以将仓库 skills/cg/SKILL.md 复制到空闲的 ~/.codex/skills/cg/SKILL.md，在新会话用 $cg。已有同名 Skill 时保留原文件。移除时仅移走自己安装的副本。
 
@@ -17,6 +21,8 @@ Skill 用已安装的 cg.pyz panel --repo 项目根 直接读取本地 Git，按
 从发布页下载并核对校验和，运行 code --install-extension common-ground.vsix。打开本地可信工作区。资源管理器中的 Common Ground 可展开任务、证据和阻塞项。每个工作区根目录单独显示。标题栏可手动刷新。卸载用 code --uninstall-extension TOMUIV.common-ground-desk。
 
 ## OpenCode 终端
+
+首页和会话输入框上方自动显示在领、决策、风险和复核数量。窄屏收起侧栏后仍显示。缺少协作快照时显示未知。支持鼠标的终端可点击摘要看详情。
 
 输入 /cg，在客户端内搜索并选择状态、成员、模块和任务。Enter 展开，Esc 返回。会话中用 /cgpanel 打开团队面板，按 Esc 关闭，按 Enter 进入详情菜单。仅显示当前目录的项目信息，不向模型提交请求。
 

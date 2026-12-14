@@ -26,6 +26,7 @@ function decode(raw, now = Date.now()) {
   const groups = titles.map(title => ({title, children: []}))
   const owners=new Map()
   const modules=new Map()
+  let risks=0
   let next = Infinity
   for (const t of data.tasks) {
     if (!t.id || !t.goal) throw Error('Invalid task')
@@ -54,7 +55,10 @@ function decode(raw, now = Date.now()) {
       children: info.filter(([,v]) => v !== undefined && v !== null && v !== '')
                     .map(([label,v]) => ({title: label + ' · ' + clean(v)}))
     }
-    groups[bucket(t,now)].children.push(row)
+    const slot=bucket(t,now)
+    if ([1,2,3,4].includes(slot) || (slot===0 && t.status==='active' &&
+        !(Date.parse(t.check)>now && Date.parse(t.expires)>now))) risks++
+    groups[slot].children.push(row)
     const group=clean(t.goal.split('/')[0])
     if(!modules.has(group))modules.set(group,[])
     modules.get(group).push(row)
@@ -75,7 +79,9 @@ function decode(raw, now = Date.now()) {
     {title:'跨组待确认',detail:String(routes.length),children:routes},
     {title:'待查重',detail:String(overlaps.length),children:overlaps}].filter(g=>g.children.length)
   const byModule=Array.from(modules,([title,children])=>({title,detail:String(children.length),children}))
-  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,byModule,
+  const glance='团队 · 在领 '+holding+'   决策 '+groups[0].children.length+
+    '   风险 '+risks+'   复核 '+groups[5].children.length
+  return {title: clean(data.name), detail: '快照 ' + stamp + ' · ' + data.tip.slice(0,9), next,summary,holding,sections,byModule,glance,
           children: groups.filter(group => group.children.length).map(group => ({
             ...group, detail: String(group.children.length)
           }))}
@@ -187,4 +193,9 @@ function compact(snapshot) {
   }
   return lines.filter(Boolean).join('\n')
 }
-export {decode, snapshot, compact, projectRoot}
+function strip(s) {
+  if(s.glance)return s.glance
+  if(s.indexed && s.detail?.startsWith('仅索引'))return '团队 · 仅索引 · 协作未知'
+  return s.title.includes('不可用') ? '团队 · 数据不可用' : ''
+}
+export {decode, snapshot, compact, projectRoot, strip}

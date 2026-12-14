@@ -14,6 +14,7 @@ FILES = (
     "briefing.py",
     "mirror.py",
     "panel.py",
+    "desktop.py",
     "intake.py",
     "onboarding.py",
     "overview.py",

@@ -26,7 +26,7 @@ def compact(data):
     )
 
 
-def report(root, member=None, module=None, task=None, offset=0):
+def report(root, member=None, module=None, task=None, offset=0, *, desktop=False):
     if offset < 0:
         raise ValueError("Offset must be nonnegative")
     modules = layout.manifest(root)
@@ -62,6 +62,18 @@ def report(root, member=None, module=None, task=None, offset=0):
     ]
     rows.sort(key=lambda t: t["time"], reverse=True)
     rows.sort(key=rank)
+    if desktop:
+        # briefing.summarize appends to ready only for label == "done".
+        # Require the terminal lifecycle state too, even if briefing changes.
+        usable = set(b["ready"])
+        accepted = {t["id"] for t in rows if t["status"] == "done" and t["id"] in usable}
+        attention = {t: "待复核" for t in b["review"]}
+        attention.update({t: "风险" for t in b["risks"]})
+        attention.update({t: "待决策" for t in b["decisions"]})
+        return dict(result, state="snapshot", tip=tip, time=data["time"],
+                    holding=b["holding"], tasks=rows, attention=attention,
+                    accepted=accepted,
+                    projectCounts={k: len(b[k]) for k in categories[:3]})
     page = rows[offset : offset + 12]
     keys = {t["id"] for t in page}
     incoming = [
@@ -95,6 +107,7 @@ if __name__ == "__main__":
     for key in ("member", "module", "task"):
         p.add_argument("--" + key)
     p.add_argument("--offset", type=int, default=0)
+    p.add_argument("--desktop", action="store_true", help="Refresh the local Codex summary")
     args = p.parse_args()
     try:
         if any(
@@ -107,6 +120,13 @@ if __name__ == "__main__":
             )
         ):
             raise ValueError("Use a clean Git environment")
+        if args.desktop:
+            if args.member or args.task or args.module or args.offset:
+                p.error("Desktop summary is project-wide")
+            import desktop
+            root = args.repo.resolve(strict=True)
+            print(desktop.publish(root, report(root, desktop=True), create=True))
+            raise SystemExit(0)
         print(
             json.dumps(
                 report(

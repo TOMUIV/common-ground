@@ -13,6 +13,49 @@ class Portable(unittest.TestCase):
     call = test_cg.Cli.call
     setUp = test_cg.Cli.setUp
 
+    def test_desktop(self):
+        from pathlib import Path
+        import desktop
+
+        package = self.path / "cg.pyz"
+        portable.build(package)
+        home = str(self.path.parent)
+        env = dict(self.env, HOME=home, USERPROFILE=home)
+        def run(*args):
+            return subprocess.run([sys.executable, "-I", "-X", "utf8", package,
+                                   *args, "--repo", self.path], env=env, timeout=25,
+                                  capture_output=True, encoding="utf8")
+
+        self.assertEqual(run("panel").returncode, 0)
+        self.assertFalse((self.path.parent / ".common-ground").exists())
+        dest = Path(run("panel", "--desktop").stdout.strip())
+        self.assertTrue(dest.is_relative_to(self.path.parent / ".common-ground"))
+        self.assertEqual(run("new", "T", "--goal", "m/test", "--by", "Dev",
+                             "--note", "private").returncode, 0)
+        body = dest.read_text(encoding="utf8")
+        self.assertIn(self.git("rev-parse", "coordination")[:9], body)
+        self.assertNotIn("private", body)
+        self.assertIn("已验收 0 项", body)
+        self.assertNotIn("最近验收", body)
+        self.assertNotIn("m/test", body)
+        for op in ("claim", "submit", "accept"):
+            result = run(op, "T", "--by", "Reviewer" if op == "accept" else "Dev",
+                         "--epoch", "0" if op == "claim" else "1", "--base", "v1",
+                         "--evidence", "r1", "--checked", "--note", "check")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            body = dest.read_text(encoding="utf8")
+            self.assertIn("m/test", body)
+            self.assertIn({"claim": "进行中", "submit": "待复核 ·", "accept": "最近验收"}[op], body)
+            self.assertIn("已验收 1 项" if op == "accept" else "已验收 0 项", body)
+            if op != "accept":
+                self.assertNotIn("最近验收", body)
+        self.assertNotIn("\n", desktop.literal("x\n![img](url)"))
+        self.assertEqual(desktop.literal(chr(96)+"|").count(chr(96)), 2)
+        dest.write_text("my edit", encoding="utf8")
+        self.assertNotEqual(run("panel", "--desktop").returncode, 0)
+        self.assertEqual(dest.read_text(encoding="utf8"), "my edit")
+        self.assertNotEqual(run("panel", "--desktop", "--member", "Dev").returncode, 0)
+
     def test_member_scope_after_review_and_release(self):
         package = self.path / "cg.pyz"
         portable.build(package)
