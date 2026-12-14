@@ -13,6 +13,12 @@ Read AGENTS.md, the project index and relevant module guidance. Inspect Git stat
 
 ## Organize
 
+At kickoff give one short status line with the project, module count, buffer count and verified coordination checkpoint. Label missing or stale snapshots. Skip this line when the user requests another format.
+
+Own the structure throughout the task. Run cg maintain in an enrolled project at entry, after structural edits and before handoff. Check added, changes and review. For a module you own, use --module NAME or --module NAME=relative/path. Use --purpose "short responsibility" for a new module or missing guide. Review the scoped preview and repeat with --apply TOKEN inside the authorized task. Do not sweep in other agents' work. Re-read rules if the registry changes.
+
+Keep module inputs, reproduction steps and evidence current. Review buffer items with intake. Never infer permission to move a file from its name. Recheck maintain and layout audit. Resolve issues you introduced, document unrelated drift and give the next action in your handoff. Do not report completion while your module lacks an entry.
+
 For a new project preview layout create. For existing work preview layout adopt with explicit module paths. Preserve the user's files and local rules. Apply only the requested changes. Run layout audit afterwards. Use [portable.md](portable.md) for commands, including intake for buffer files.
 
 Keep experiments, caches, session logs and independent worktrees outside the project. Register shared inputs once. Keep sources, evidence and reproducible steps with their module. A file in output still needs acceptance. Check references and active users before retiring a path.

@@ -1,5 +1,22 @@
 # 单文件接入
 
+## 持续维护
+
+开工先看 layout start 的 maintenance。改目录和交付前重新预览。只处理认领范围，补齐说明、输入版本、复现步骤和证据。把不确定项和下一步写在交接记录里。
+
+新建项目默认启用交付检查。已有项目可在 maintain 预览和应用时都加 --enable-checks。启用前核对存量任务名。submit 和 accept 会核对当前工作副本的目标模块、非空说明和索引链接。CLI 和 MCP 走同一检查。其他模块有待办时可继续。此检查不验证文档语义、历史提交或直接 Git 写入。没有会话时不会自动改文件。
+
+    python cg.pyz maintain --repo .
+    python cg.pyz maintain --repo . --module report --purpose "汇总已核对的统计结果"
+
+第一条检查已接入的项目。发现 projects 下有非空 README.md 或 README 的新模块时，列出登记建议。第二条可创建模块并写入你提供的职责。已有目录可用 --module 名称=相对路径。指定模块只登记该项。已有说明不会被覆盖。
+
+优先使用非空 README.md，其次是非空 README。两者都无内容时，明确提供 --purpose 可补写空白说明。
+
+核对 added、changes 和 review。在原命令末尾加 --apply TOKEN，替换为预览返回的 token。然后不带模块再查一次。changes 为空表示索引已更新，review 仍须逐项说明。目录名含空格时显式指定模块名。移动、改名、退役和缓冲文件另行核对。
+
+只更新 .cg/project.json 和 projects/_index.md 中的生成段，保留旧备注。完整匹配旧模板的模块清单会升级。不要在生成段内写备注。项目内并发维护使用 .cg/maintain.lock，不能跨机器加锁。单文件替换，中断后检查已写文件，确认没有在途操作再处理残留锁并重跑预览。
+
 ## 项目文件与交接
 
 以下用新版便携包。源码运行时把 python cg.pyz layout 换成 python projects/toolkit/scripts/layout.py。

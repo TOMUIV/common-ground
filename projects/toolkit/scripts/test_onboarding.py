@@ -37,6 +37,107 @@ class Rules(unittest.TestCase):
         self.extra = self.path / "src/AGENTS.md"
         self.extra.write_text("报告规则", encoding="utf8")
 
+    def test_delegation(self):
+        def start(mode="work", module="summary"):
+            return bridge.Session(self.path, "X", mode, maintain_module=module)
+
+        with self.assertRaises(ValueError):
+            start()
+        self.enroll()
+        self.assertNotIn("maintain", bridge.Session(self.path, "X", "work").tools)
+        for mode in ("review", "read"):
+            with self.assertRaises(ValueError):
+                start(mode)
+        with self.assertRaises(ValueError):
+            start(module="summary=src")
+        s = start()
+        args = {"purpose": "核算汇总"}
+        with self.assertRaises(ValueError):
+            s.call("maintain", args)
+        s.call("rules", {})
+        with self.assertRaises(ValueError):
+            s.call("maintain", dict(args, module="other"))
+        preview = s.call("maintain", args)
+        self.assertEqual(preview["added"], ["summary"])
+        apply = dict(args, token=preview["token"])
+        other = start()
+        other.call("rules", {})
+        with self.assertRaises(ValueError):
+            other.call("maintain", apply)
+        with self.assertRaises(ValueError):
+            s.call("maintain", dict(apply, purpose="changed"))
+        self.assertTrue(s.call("maintain", apply)["applied"])
+        with self.assertRaises(ValueError):
+            s.call("maintain", {})
+        self.assertIn("projects/summary", s.call("rules", {})["content"])
+        self.assertFalse(s.call("maintain", {})["changes"])
+        with self.assertRaises(ValueError):
+            s.call("maintain", args)
+
+    def test_delegation_rules(self):
+        self.enroll()
+        s = bridge.Session(self.path, "X", "work", maintain_module="report")
+        s.call("rules", {})
+        with self.assertRaises(ValueError):
+            s.call("maintain", {"purpose": "first"})
+        s.call("rules", {"module": "report"})
+        token = s.call("maintain", {"purpose": "first"})["token"]
+        file = self.path / "src/README.md"
+        file.write_bytes(b"original")
+        with self.assertRaises(ValueError):
+            s.call("maintain", {"purpose": "first", "token": token})
+        self.assertEqual(file.read_bytes(), b"original")
+        path = self.path / "projects/demo"
+        path.mkdir(parents=True)
+        (path / "AGENTS.md").write_bytes(b"check first")
+        s = bridge.Session(self.path, "X", "work", maintain_module="demo")
+        s.call("rules", {})
+        before = (self.path / ".cg/project.json").read_bytes()
+        with self.assertRaisesRegex(ValueError, "Unknown project module"):
+            s.call("rules", {"module": "demo"})
+        with self.assertRaisesRegex(ValueError, "Local rules found"):
+            s.call("maintain", {"purpose": "second"})
+        self.assertEqual((self.path / ".cg/project.json").read_bytes(), before)
+        self.assertEqual((path / "AGENTS.md").read_bytes(), b"check first")
+        self.assertFalse((path / "README.md").exists())
+        self.assertFalse((path.parent / "_index.md").exists())
+
+    def test_guide(self):
+        self.enroll()
+        guide = self.path / "src/README"
+        guide.write_bytes(b"a" * onboarding.PAGE + b"end")
+        self.assertNotIn("guide", bridge.Session(self.path, "X").tools)
+        with self.assertRaises(ValueError):
+            bridge.Session(self.path, "X", guide_module="unknown")
+        s = bridge.Session(self.path, "X", "work", guide_module="report")
+        with self.assertRaises(ValueError):
+            s.call("guide", {})
+        s.call("rules", {})
+        s.call("rules", {"module": "report"})
+        with self.assertRaisesRegex(ValueError, "Read guide"):
+            s.call("update", self.new)
+        with self.assertRaises(ValueError):
+            s.call("guide", {"module": "data"})
+        with self.assertRaises(ValueError):
+            s.call("guide", {"offset": onboarding.PAGE})
+        page = s.call("guide", {})
+        with self.assertRaisesRegex(ValueError, "Read guide"):
+            s.call("update", self.new)
+        self.assertEqual(
+            s.call("guide", {"offset": page["nextOffset"]})["content"], "end"
+        )
+        self.assertEqual(s.call("update", self.new)["task"], "A")
+        bridge.handle(s, "initialize", {})
+        s.call("rules", {})
+        s.call("rules", {"module": "report"})
+        with self.assertRaisesRegex(ValueError, "Read guide"):
+            s.guide.require("report/item")
+        guide.write_bytes(b"new")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            s.call("guide", {})
+        with self.assertRaisesRegex(ValueError, "changed"):
+            s.guide.require("report/item")
+
     def test_process(self):
         self.enroll()
         new = ("update", self.new)
@@ -108,6 +209,72 @@ class Rules(unittest.TestCase):
         strict = bridge.Session(self.path, "X", "work", require_rules=True)
         with self.assertRaisesRegex(ValueError, "Missing"):
             strict.call("update", self.new)
+
+    def test_managed_handoff(self):
+        import maintain
+
+        self.enroll()
+        path = self.path / "src/README.md"
+        path.write_text("report")
+        preview = maintain.reconcile(self.path, enable=True)
+        maintain.reconcile(self.path, enable=True, apply=preview["token"])
+        u = bridge.Session(self.path, "X", "work")
+        u.call("rules", {})
+        u.call("rules", {"module": "report"})
+        u.call("update", self.new)
+        u.call(
+            "update",
+            {"op": "claim", "task": "A", "epoch": 0, "base": "v", "note": "claim"},
+        )
+        submit = {
+            "op": "submit",
+            "task": "A",
+            "epoch": 1,
+            "base": "v",
+            "content": "hello",
+            "note": "ready",
+        }
+        before = self.git("rev-parse", "coordination")
+        path.write_text("")
+        with self.assertRaisesRegex(ValueError, "maintain"):
+            u.call("update", submit)
+        self.assertEqual(before, self.git("rev-parse", "coordination"))
+        self.call(
+            "submit",
+            "A",
+            "--by",
+            "X",
+            "--epoch",
+            "1",
+            "--base",
+            "v",
+            "--evidence",
+            "r1",
+            "--note",
+            "check",
+            fail=True,
+            error="maintain",
+        )
+        path.write_text("verified")
+        self.assertEqual(u.call("update", submit)["status"], "review")
+        path.write_text("")
+        self.call(
+            "accept",
+            "A",
+            "--by",
+            "Y",
+            "--epoch",
+            "1",
+            "--base",
+            "v",
+            "--evidence",
+            bridge.cg.fingerprint(b"hello"),
+            "--checked",
+            "--note",
+            "check",
+            fail=True,
+            error="maintain",
+        )
 
     def test_review(self):
         self.enroll()

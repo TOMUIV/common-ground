@@ -29,6 +29,16 @@ Ask your agent to preview the project layout, preserve existing files and identi
 
 Use the [portable guide](projects/toolkit/portable.md) for enrollment, inboxes, file intake, dependency notices and selected results. The [protocol](projects/protocol/README.md) explains ownership and review. With the [MCP adapter](projects/toolkit/mcp.md), managed writes can require the agent to fetch the current rules. Direct Git writes need separate controls.
 
+## Keep modules ready for handoff
+
+Ask the agent to check the workspace at kickoff, after changing the layout and before handoff. In an enrolled project, preview one new module with a short purpose.
+
+    python -I -X utf8 cg.pyz maintain --repo ../my-project --module report --purpose "Summarize validated results"
+
+Check the proposed files and repeat with `--apply TOKEN` using the returned token. Review and commit the module guide, `.cg/project.json` and `projects/_index.md` together so other checkouts can use them. A preview alone changes nothing.
+
+New layouts check the target module's registration, guide and navigation on submission and acceptance. Existing projects can opt in with `maintain --enable-checks`. In [MCP sessions](projects/toolkit/mcp.md), grant one worker `--maintain-module report` or let a reviewer read the existing guide with `--guide-module report`. Both options are off by default. The checks cannot assess the quality of the writing.
+
 ## Choose a view
 
 The [release](https://github.com/TOMUIV/common-ground/releases/latest) includes cg.pyz, a VS Code extension, an OpenCode terminal plugin and terminal counts. See [client setup](projects/toolkit/clients/README.md). Codex can use the skill and terminal. Claude Code can also consume counts through its status line. The status line was tested with JSON input only. Editor views read exported snapshots. Refresh Git and export again before relying on a checkpoint.

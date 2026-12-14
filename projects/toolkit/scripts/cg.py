@@ -265,6 +265,10 @@ def publish(
         if time.monotonic() >= deadline:
             break
         event = change(board, args, datetime.now(timezone.utc).astimezone())
+        if args.action in ("submit", "accept"):
+            from maintain import require_handoff
+
+            require_handoff(ROOT, event["goal"])
         if "json_fields" in event and args.action in ("submit", "accept"):
             data = (
                 content if args.action == "submit" else retrieve(tip, event["evidence"])

@@ -13,6 +13,15 @@ OpenCode 实验配置片段。替换路径，合并到项目配置，保留已�
 
 # 开工规则
 
+需要委托成员维护一个模块时，在已登记的项目中加 --mode work --maintain-module report。
+成员读规则后用 maintain 预览，新建时带一句 purpose。核对后原样加 token 执行，再读规则。
+仅更新本地模块登记、导航和缺失或空白的说明。已有模块沿用启动时的路径。未登记目录有 AGENTS.md 时先由维护者按本地规则接入。
+默认不开放此工具。跨副本交接仍需提交并同步这些项目文件。
+
+要把一个已登记模块的说明交给复核者，加 --mode review --guide-module report。
+先核对本地 README 允许交给该客户端，限 64 KiB 的 UTF-8 文本。读完 rules 再分页读 guide。
+该模块的任务写入要求已读完指定说明。说明有变须重启会话。固定提交差异的复核不接受此选项。
+
 根目录有 .cg/project.json 时，初始化提示和工具列表会引导成员调用 rules。受管客户端可加 --require-rules，索引缺失时仍会阻止写入。每个会话各启一个 stdio 进程。
 
 1. 先用空参数读根 AGENTS.md 和模块路径表。按 nextOffset 连续读取，直到 null。

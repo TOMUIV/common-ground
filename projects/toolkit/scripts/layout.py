@@ -17,6 +17,8 @@ from results import current_submissions, dependencies
 INDEX = ".cg/project.json"
 RULES = """# 开工
 读 README.md 和 .cg/project.json。任务目标按 模块名/交付物 命名。
+首次开工简报项目、模块数、缓冲区和协作版本。无快照说明仅索引。
+开工、变更目录和交付前运行 maintain --repo .。检查职责和路径，按任务范围用 --module 登记，核对预览后加 --apply TOKEN。缺说明可用 --purpose 补写。更新模块说明，记录未决项。
 用 layout start --by 自己的署名 查本地快照。开工前刷新 board 和自己的 inbox，查重后再认领。
 输入变化时核对下游，通知受影响的任务。保留旧证据，独立复核后再引用。
 实验和缓存放仓外。交接记录轮次、输入、证据、未做事项和下次检查时间。
@@ -132,10 +134,13 @@ def prepare(root, action, specs, apply):
         "README.md": "# 项目入口\n\n模块路径见 .cg/project.json。开工读 AGENTS.md。\n",
     }
     if action == "create":
+        from maintain import render
+
         files.update(
             {
-                "projects/_index.md": "# 模块\n\n"
-                + "".join(f"- [{k}]({k}/README.md)\n" for k in modules),
+                "projects/_index.md": render(
+                    None, modules, {k: v + "/README.md" for k, v in modules.items()}, {}
+                ).decode(),
                 "shared/registry/README.md": "# 共享输入\n\n登记来源、版本、适用范围和维护者。受限原件留在授权位置。\n",
                 "buffer/README.md": "# 待归位材料\n\n核对来源、权限和用途后再归位。原件默认仅本地保存。\n",
                 ".gitignore": "buffer/*\n!buffer/README.md\n.trash/\n.tools/\nboard.html\n",
@@ -150,10 +155,10 @@ def prepare(root, action, specs, apply):
             files[key + "/README.md"] = (
                 f"# {name}\n\n记录目标、输入版本、复现步骤和验收方法。\n按需使用 data、scripts、results、output 存放输入、脚本、证据和交付物。\n"
             )
-    content = (
-        json.dumps({"version": 1, "modules": modules}, ensure_ascii=False, indent=2)
-        + "\n"
-    )
+    settings = {"version": 1, "modules": modules}
+    if action == "create":
+        settings["checkHandoff"] = True
+    content = json.dumps(settings, ensure_ascii=False, indent=2) + "\n"
     if len(content.encode()) > 262144:
         raise ValueError("项目索引过大")
     files[INDEX] = content
@@ -335,6 +340,13 @@ def start(root, actor, ref, tip):
         "next": [],
     }
     if modules is not None:
+        from maintain import reconcile
+
+        try:
+            report["maintenance"] = reconcile(root)
+        except (ValueError, OSError) as exc:
+            report["maintenance"] = {"error": str(exc)}
+        report["next"].append("核对 maintenance，按认领范围同步索引，保留未决事项")
         report["firstRead"].append(INDEX)
         report["next"].append("MCP 写入前读完 rules 和目标模块规则")
     else:

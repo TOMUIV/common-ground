@@ -9,6 +9,7 @@ from pathlib import Path
 FILES = (
     "cg.py",
     "layout.py",
+    "maintain.py",
     "team.py",
     "intake.py",
     "onboarding.py",
@@ -29,7 +30,7 @@ import sys
 if len(sys.argv)==1:
     sys.exit("python -I -X utf8 cg.pyz board --repo PATH")
 command=sys.argv[1]
-if command in ("layout","team","intake","desk","bridge","receipt","decide","results","authority","guard"):
+if command in ("layout","maintain","team","intake","desk","bridge","receipt","decide","results","authority","guard"):
     del sys.argv[1]
 else:
     command="cg"

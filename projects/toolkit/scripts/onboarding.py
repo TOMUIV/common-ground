@@ -22,6 +22,49 @@ def document(root, key):
     return data.decode("utf-8-sig")
 
 
+class Guide:
+    """One explicitly delegated, existing module guide, pinned at startup."""
+
+    def __init__(self, delivery, module):
+        self.delivery = delivery
+        self.module = module
+        self.pin = self.source()
+        self.offset = 0
+
+    def source(self):
+        path = self.delivery.modules().get(self.module)
+        if not path:
+            raise ValueError("Guide needs a registered module")
+        for name in ("README.md", "README"):
+            key = path + "/" + name
+            if safe(self.delivery.root, key).exists():
+                text = document(self.delivery.root, key)
+                if text.strip():
+                    return key, text
+        raise ValueError("Missing module guide")
+
+    def verify(self):
+        if self.source() != self.pin:
+            raise ValueError("Module guide changed. Restart client.")
+
+    def page(self, offset=0):
+        self.delivery.require(self.module + "/guide")
+        self.verify()
+        if offset and offset != self.offset:
+            raise ValueError("Read the guide in order from offset 0.")
+        key, text = self.pin
+        chunk = text[offset : offset + PAGE]
+        end = offset + len(chunk)
+        self.offset = end if end < len(text) else None
+        return dict(path=key, content=chunk, nextOffset=self.offset)
+
+    def require(self, goal):
+        if goal.partition("/")[0] == self.module:
+            self.verify()
+            if self.offset is not None:
+                raise ValueError("Read guide through nextOffset=null first.")
+
+
 class Delivery:
     def __init__(self, root, required=False):
         self.root = root
