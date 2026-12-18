@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 NAME = "common-ground"
 STAMP = ".cg-installed.json"
 CLIENTS = {"codex": ".agents", "opencode": ".config/opencode", "claude": ".claude"}
-DOCS = ("authority.md", "README.md", "portable.md", "mcp.md")
+DOCS = ("authority.md", "README.md", "portable.md", "mcp.md", "PROTOCOL.md")
 FILES = {*DOCS, "SKILL.md", "cg.pyz"}
 
 
@@ -79,7 +79,7 @@ def inspect(folder, expected, remove, legacy):
     actual = hashes(folder)
     marker = folder / STAMP
     if marker.exists():
-        if actual.keys() != FILES or json.loads(marker.read_bytes()) != actual:
+        if not actual.keys() <= FILES or json.loads(marker.read_bytes()) != actual:
             raise ValueError(f"Local modifications in {folder}")
     elif not (
         legacy

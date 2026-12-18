@@ -186,7 +186,7 @@ def save(remote, tip, events, content=None, *, receipt=None, proof=None):
             import panel
             desktop.publish(ROOT, panel.report(ROOT, desktop=True))
     except Exception:
-        print("协作已写入，右侧摘要可能过期。请用 panel --desktop 复查。", file=sys.stderr)
+        print("协作已写入，右侧本地摘要可能过期；仅在需要更新该视图时按需用 panel --desktop 刷新一次。", file=sys.stderr)
     return commit
 
 

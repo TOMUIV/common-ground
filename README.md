@@ -1,6 +1,6 @@
 # Common Ground
 
-Common Ground coordinates multiple coding agents and people through Git. It provides task claims, versioned handoffs, independent review, dependency invalidation, and in-client team views. It runs on demand without a scheduler or a resident service.
+Common Ground coordinates multiple coding agents and people through Git. It provides task claims, versioned handoffs, independent review, dependency invalidation, and in-client team views. It is protocol-first: append-only coordination records in Git are authoritative, while views are derived on demand. It runs without a scheduler or resident service. The concise protocol is in [PROTOCOL.md](projects/toolkit/PROTOCOL.md).
 
 ## Install from a link
 
@@ -14,7 +14,7 @@ The [installer](INSTALL.md) builds a self-contained skill for Codex, Claude Code
 
 ## See your team
 
-In Codex Desktop the skill asks the agent to open a project summary in the right file panel when work starts in a trusted enrolled project. This requires the host's open_in_codex tool. An empty chat alone will not trigger it. The file refreshes after local coordination writes. Display updates depend on the client. Use `$cg` for extra detail in chat if the shortcut is installed.
+In Codex Desktop the skill can generate a project summary in the right file panel on demand, only when the user or project requests it. This requires the host's open_in_codex tool. The `panel --desktop` command is one-shot and must not run as a resident or automatic per-session process. Use `$cg` for read-only detail in chat if the shortcut is installed.
 
 OpenCode's terminal plugin shows the project summary in the session sidebar under Context. It follows the current theme and hides with the sidebar. Click the summary or use `/cg` to browse by status, owner or module. Enter expands a row and Esc goes back. Use `/cgpanel` for the larger view.
 

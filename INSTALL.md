@@ -12,13 +12,13 @@ Read the preview. Check each resolved destination and the digest. Add --apply to
 
 The supported client names are codex, opencode and claude. Paths are ~/.agents/skills, ~/.config/opencode/skills and ~/.claude/skills. An existing Codex copy in ~/.codex/skills is included when targeting Codex. Shared paths are deduplicated. A shared skill directory can affect more than one client.
 
-For an old unmarked bundle, inspect its six files before selecting --adopt-legacy. This explicitly permits replacement after a backup. Never use this option to discard edits. Unknown files and changes to marked installations stop the operation.
+For an old unmarked bundle, inspect all bundle files before selecting --adopt-legacy. This explicitly permits replacement after a backup. Never use this option to discard edits. Unknown files and changes to marked installations stop the operation.
 
 ## In-client entry points
 
 For Codex, also install the chat shortcut unless the user wants only the main skill. Copy skills/cg/SKILL.md into a new ~/.codex/skills/cg directory. If a cg skill already exists, preserve it and report any conflict. Check the copied file against the source. The shortcut needs the common-ground skill. Remove the shortcut separately when retiring the main skill, after checking for edits.
 
-In Codex Desktop, check the right file panel when the agent starts work on a trusted enrolled project. The skill uses panel --desktop to maintain a local summary under ~/.common-ground. Keep it private. For OpenCode, install the [TUI plugin](projects/toolkit/clients/README.md) for automatic team counts in the session sidebar. Preserve existing client settings.
+In Codex Desktop, generate the local summary under ~/.common-ground with panel --desktop only when the user or project asks for that view; it is one-shot and must not be started automatically for every session. Keep it private. For OpenCode, the optional [TUI plugin](projects/toolkit/clients/README.md) shows read-only team counts in the session sidebar. Preserve existing client settings. If project rules declare a local coordination entry or store, use only that entry and never write a second store.
 
 ## Verify
 
